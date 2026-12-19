@@ -1,0 +1,50 @@
+name: auth
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "auth/**"
+      - ".github/workflows/auth.yml"
+  pull_request:
+    paths:
+      - "auth/**"
+      - ".github/workflows/auth.yml"
+
+permissions: {}
+
+# No deploy job on purpose: this is the sign-in service, so it is applied by hand (see auth/README.md).
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Setup Node
+        uses: actions/setup-node@3235b876344d2a9aa001b8d1453c930bba69e610 # v3.9.1
+        with:
+          node-version: "22"
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+
+      - name: Unit tests
+        run: node --test auth/test/
+
+      - name: Prettier Check
+        run: npx --yes prettier --config .prettierrc.json --check "auth/**/*.{js,mjs}"
+
+      - name: Terraform Format
+        run: terraform fmt -check -recursive
+        working-directory: auth
+
+      - name: Terraform Init
+        run: terraform init -backend=false -input=false
+        working-directory: auth/terraform
+
+      - name: Terraform Validate
+        run: terraform validate
+        working-directory: auth/terraform

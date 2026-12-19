@@ -37,3 +37,4 @@ override.tf
 override.tf.json
 */lambda/*.zip
 
+auth/terraform/build/
