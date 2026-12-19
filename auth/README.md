@@ -25,7 +25,7 @@ browser ─▶ gate.js verifies t, sets a host-only HttpOnly cookie (8h), 302 to
 * `lambda/` — the auth service (Node 22, no dependencies). `lib.mjs` has the pure helpers.
 * `gate/gate.js` — the CloudFront Function a gated site attaches. Terraform fills `__APP__`, `__AUTH_ORIGIN__`, `__SECRET__`.
 * `terraform/` — Lambda, HTTP API, `auth.` domain, DynamoDB access table, SSM secrets. State `ctbus_site/auth.tfstate`.
-* `test/` — `node --test auth/test/`.
+* `test/` — `node --test "auth/test/*.test.mjs"`.
 
 ## One-time setup (GCP project `ctbus-auth`)
 
