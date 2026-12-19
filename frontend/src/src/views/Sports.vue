@@ -1,5 +1,4 @@
 <script setup>
-import SimplePage from "../components/SimplePage.vue";
 import Badminton from "../svgs/Badminton.vue";
 import Bruises from "../svgs/Bruises.vue";
 import Batman from "../svgs/Batman.vue";

@@ -34,7 +34,4 @@ const props = defineProps({
   mode: { type: String, default: "dark" },
 });
 const color = computed(() => (props.mode === "light" ? "#fff" : "#000"));
-const secondaryColor = computed(() =>
-  props.mode === "light" ? "#000" : "#fff"
-);
 </script>

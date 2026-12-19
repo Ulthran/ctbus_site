@@ -48,7 +48,16 @@
     <v-footer color="grey lighten-3" class="text-center py-2">
       <v-container class="py-0">
         <p>Always Learning. Always Building.</p>
-        <p>&copy; 2025 Charlie Bushman. All rights reserved.</p>
+        <p>&copy; 2026 Charlie Bushman. All rights reserved.</p>
+        <p>
+          <router-link to="/privacy" class="text-decoration-none"
+            >Privacy Policy</router-link
+          >
+          &middot;
+          <router-link to="/terms-of-service" class="text-decoration-none"
+            >Terms of Service</router-link
+          >
+        </p>
       </v-container>
     </v-footer>
   </v-app>

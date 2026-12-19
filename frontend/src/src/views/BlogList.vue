@@ -11,7 +11,7 @@ const allTags = [
 const filteredPosts = computed(() => {
   const query = search.value.toLowerCase();
   return Object.fromEntries(
-    Object.entries(posts.value).filter(([_, post]) => {
+    Object.entries(posts.value).filter(([, post]) => {
       const matchesSearch =
         !query ||
         post.title.toLowerCase().includes(query) ||

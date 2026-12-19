@@ -29,6 +29,7 @@ dist-ssr
 # Terraform
 .terraform
 .terraform.*
+!.terraform.lock.hcl
 *.tfstate
 *.tfstate.*
 *.tfvars

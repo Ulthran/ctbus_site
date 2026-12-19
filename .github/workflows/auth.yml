@@ -35,7 +35,7 @@ jobs:
         run: node --test "auth/test/*.test.mjs"
 
       - name: Prettier Check
-        run: npx --yes prettier --config .prettierrc.json --check "auth/**/*.{js,mjs}"
+        run: npx --yes prettier@3.10.3 --config .prettierrc.json --check "auth/**/*.{js,mjs}"
 
       - name: Terraform Format
         run: terraform fmt -check -recursive

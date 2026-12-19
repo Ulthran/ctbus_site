@@ -34,7 +34,7 @@ jobs:
       - name: Install tools
         run: |
           sudo apt-get update
-          npm install -g prettier
+          npm install -g prettier@3.10.3
 
       - name: Prettier Check
         run: |

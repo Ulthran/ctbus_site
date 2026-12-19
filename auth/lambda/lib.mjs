@@ -69,6 +69,7 @@ export function safePath(p) {
     p.includes("\\")
   )
     return "/";
+  // eslint-disable-next-line no-control-regex
   if (/[\u0000-\u001f]/.test(p)) return "/";
   return p;
 }
