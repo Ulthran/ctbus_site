@@ -74,6 +74,9 @@ jobs:
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
 
+      - name: Build Lambda package
+        run: notion/lambda/build.sh
+
       - name: Terraform Init
         run: terraform init -input=false -no-color
         working-directory: notion/terraform
