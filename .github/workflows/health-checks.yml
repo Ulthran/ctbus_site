@@ -5,34 +5,77 @@ on:
   push:
     paths:
       - .github/workflows/health-checks.yml
+      - .github/scripts/check-links.sh
   schedule:
     - cron: "3 3 * * 3"
 
 permissions: {}
 
+# NOTE: GitHub disables scheduled workflows after 60 days without repo
+# activity. If this shows up as "disabled_inactivity", re-enable it in the
+# Actions tab (any commit or merged dependency PR also resets the clock).
+
 jobs:
   broken-link-checker:
     runs-on: ubuntu-latest
-    permissions: {}
-    container:
-      image: ghcr.io/linkchecker/linkchecker:latest
-
+    permissions:
+      contents: read
     steps:
-      - name: Run check
-        run: linkchecker https://charliebushman.com
+      - name: Checkout Code
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
 
-  critical-docs:
+      - name: Check external links found in the source
+        run: .github/scripts/check-links.sh
+
+  site-status:
     runs-on: ubuntu-latest
     permissions: {}
-
     steps:
-      - name: Verify critical docs' availability
+      - name: Verify sites and critical docs respond with 200
         run: |
-          RESUME=$(curl -s -o /dev/null -w "%{http_code}" https://assets.charliebushman.com/documents/resume.pdf)
+          fail=0
+          # jupyter.charliebushman.com is excluded until #268 is deployed.
+          for u in \
+            https://charliebushman.com \
+            https://www.charliebushman.com \
+            https://games.charliebushman.com \
+            https://auth.charliebushman.com \
+            https://assets.charliebushman.com/documents/resume.pdf; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -L --max-time 20 --retry 2 --retry-delay 3 "$u")
+            echo "$code $u"
+            [ "$code" = "200" ] || fail=1
+          done
+          exit $fail
 
-          if [ $RESUME -eq 200 ]; then
-            echo "Got 200! All done!"
+      - name: Check TLS certificate expiry (warn under 21 days)
+        run: |
+          fail=0
+          for h in charliebushman.com assets.charliebushman.com games.charliebushman.com auth.charliebushman.com; do
+            if ! echo | openssl s_client -servername "$h" -connect "$h:443" 2>/dev/null \
+              | openssl x509 -noout -checkend $((21*24*3600)); then
+              echo "Certificate for $h expires within 21 days"
+              fail=1
+            fi
+          done
+          exit $fail
+
+  report:
+    runs-on: ubuntu-latest
+    needs: [broken-link-checker, site-status]
+    if: failure() && github.event_name == 'schedule'
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update a "health check failing" issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          existing=$(gh issue list --state open --label health-check --json number -q '.[0].number')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "Still failing: $RUN_URL"
           else
-            echo "Got $RESUME :("
-            exit 1
+            gh issue create --label health-check --title "Weekly health check is failing" \
+              --body "The scheduled health check failed: $RUN_URL"
           fi
