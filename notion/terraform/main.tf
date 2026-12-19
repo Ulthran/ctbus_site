@@ -3,30 +3,16 @@ provider "aws" {
 }
 
 # ---------------------------------------------------------------------------
-# Build Lambda package
+# Lambda package
 # ---------------------------------------------------------------------------
-
-resource "null_resource" "lambda_build" {
-  triggers = {
-    handler      = filemd5("${path.module}/../lambda/handler.py")
-    requirements = filemd5("${path.module}/../lambda/requirements.txt")
-  }
-
-  provisioner "local-exec" {
-    command = <<-EOT
-      rm -rf ${path.module}/../lambda/package
-      pip install -r ${path.module}/../lambda/requirements.txt \
-        -t ${path.module}/../lambda/package/ --quiet --upgrade
-      cp ${path.module}/../lambda/handler.py ${path.module}/../lambda/package/
-    EOT
-  }
-}
+# The package directory is built by notion/lambda/build.sh before Terraform
+# runs (the notion workflow does this); archive_file is evaluated at plan time,
+# so it must already exist.
 
 data "archive_file" "notion_automations" {
   type        = "zip"
   source_dir  = "${path.module}/../lambda/package"
   output_path = "${path.module}/../lambda/notion-automations.zip"
-  depends_on  = [null_resource.lambda_build]
 }
 
 # ---------------------------------------------------------------------------
