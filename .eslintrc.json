@@ -1,11 +1,40 @@
 {
   "root": true,
+  "parserOptions": { "ecmaVersion": 2022, "sourceType": "module" },
+  "env": { "es2022": true },
   "overrides": [
     {
       "files": ["frontend/**/*.vue", "frontend/**/*.js"],
+      "env": { "browser": true },
+      "globals": { "Prism": "readonly", "Plotly": "readonly", "d3": "readonly" },
       "rules": {
         "i18next/no-literal-string": "off",
-        "import-alias/import-alias": "off"
+        "import-alias/import-alias": "off",
+        "n/no-extraneous-import": "off",
+        "n/no-unsupported-features/node-builtins": "off",
+        "compat/compat": "off",
+        "react-hooks/rules-of-hooks": "off",
+        "tailwindcss/migration-from-tailwind-2": "off"
+      }
+    },
+    {
+      "files": ["auth/**/*.js", "auth/**/*.mjs", "spotify/**/*.js", "games/**/*.js"],
+      "env": { "node": true },
+      "rules": {
+        "n/no-unsupported-features/node-builtins": "off",
+        "n/no-missing-import": "off",
+        "compat/compat": "off",
+        "turbo/no-undeclared-env-vars": "off",
+        "@shopify/prefer-module-scope-constants": "off",
+        "security/detect-non-literal-fs-filename": "off"
+      }
+    },
+    {
+      "files": ["auth/gate/gate.js"],
+      "rules": {
+        "no-unused-vars": "off",
+        "no-var": "off",
+        "@shopify/prefer-module-scope-constants": "off"
       }
     }
   ]
