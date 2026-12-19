@@ -125,10 +125,17 @@ resource "aws_cloudfront_response_headers_policy" "security_headers" {
       frame_option = "DENY"
       override     = true
     }
-    xss_protection {
-      mode_block = true
-      protection = true
-      override   = true
+    referrer_policy {
+      referrer_policy = "strict-origin-when-cross-origin"
+      override        = true
+    }
+  }
+
+  custom_headers_config {
+    items {
+      header   = "Permissions-Policy"
+      value    = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+      override = true
     }
   }
 }
