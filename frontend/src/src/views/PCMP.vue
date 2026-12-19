@@ -251,8 +251,7 @@ const others = [
         width="85%"
       >
         <template v-slot:title>
-          <span class="font-weight-black">{{ proj.title }}</span
-          ><br />
+          <span class="font-weight-black">{{ proj.title }}</span><br />
           <span class="text-caption text-secondary">{{ proj.desc }}</span>
         </template>
         <v-card-text class="bg-surface-light pt-4">

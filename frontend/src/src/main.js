@@ -101,6 +101,24 @@ window.dataPath = `${basePath}/data`;
         meta: { title: "Education - Charlie Bushman" },
       },
       {
+        path: "/privacy",
+        component: () =>
+          window["vue3-sfc-loader"].loadModule(
+            `${window.viewsPath}/Privacy.vue`,
+            options
+          ),
+        meta: { title: "Privacy Policy - Charlie Bushman" },
+      },
+      {
+        path: "/terms-of-service",
+        component: () =>
+          window["vue3-sfc-loader"].loadModule(
+            `${window.viewsPath}/TermsOfService.vue`,
+            options
+          ),
+        meta: { title: "Terms of Service - Charlie Bushman" },
+      },
+      {
         path: "/favorite-number",
         component: () =>
           window["vue3-sfc-loader"].loadModule(
