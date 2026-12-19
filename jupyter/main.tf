@@ -68,6 +68,17 @@ locals {
   alias = var.hostname
 }
 
+# Refuse to plan/apply with an empty build: an empty fileset would otherwise
+# delete every object from the live site.
+resource "terraform_data" "dist_guard" {
+  lifecycle {
+    precondition {
+      condition     = contains(tolist(local.dist_files), "index.html")
+      error_message = "jupyter/dist/index.html is missing. Run `jupyter lite build --contents content --output-dir dist` first."
+    }
+  }
+}
+
 resource "aws_s3_object" "asset" {
   for_each     = { for f in local.dist_files : f => f }
   bucket       = aws_s3_bucket.this.id
