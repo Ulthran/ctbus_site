@@ -1,0 +1,47 @@
+# Dependabot version updates.
+# Not covered (Dependabot can't see them): CDN-pinned libraries in
+# frontend/src/index.html, CodeBlock.vue and games/src/index.html, and Lambda
+# runtimes. See #277.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      npm:
+        update-types: [minor, patch]
+
+  - package-ecosystem: pip
+    directories:
+      - /notion/lambda
+      - /jupyter
+    schedule:
+      interval: weekly
+    groups:
+      pip:
+        update-types: [minor, patch]
+
+  - package-ecosystem: terraform
+    directories:
+      - /assets/terraform
+      - /auth/terraform
+      - /frontend/terraform
+      - /games
+      - /jupyter
+      - /maintenance/terraform
+      - /notion/terraform
+      - /spotify/terraform
+    schedule:
+      interval: weekly
+    groups:
+      terraform:
+        update-types: [minor, patch]
