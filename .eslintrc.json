@@ -1,0 +1,12 @@
+{
+  "root": true,
+  "overrides": [
+    {
+      "files": ["frontend/**/*.vue", "frontend/**/*.js"],
+      "rules": {
+        "i18next/no-literal-string": "off",
+        "import-alias/import-alias": "off"
+      }
+    }
+  ]
+}
