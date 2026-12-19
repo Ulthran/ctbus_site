@@ -31,25 +31,25 @@ function loadPrism() {
     const theme = document.createElement("link");
     theme.rel = "stylesheet";
     theme.href =
-      "https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism.min.css";
+      "https://cdn.jsdelivr.net/npm/prismjs@1.30.0/themes/prism.min.css";
     document.head.appendChild(theme);
 
     const lineCss = document.createElement("link");
     lineCss.rel = "stylesheet";
     lineCss.href =
-      "https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/line-numbers/prism-line-numbers.css";
+      "https://cdn.jsdelivr.net/npm/prismjs@1.30.0/plugins/line-numbers/prism-line-numbers.css";
     document.head.appendChild(lineCss);
 
     const script = document.createElement("script");
-    script.src = "https://cdn.jsdelivr.net/npm/prismjs@1.29.0/prism.min.js";
+    script.src = "https://cdn.jsdelivr.net/npm/prismjs@1.30.0/prism.min.js";
     script.onload = () => {
       const auto = document.createElement("script");
       auto.src =
-        "https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js";
+        "https://cdn.jsdelivr.net/npm/prismjs@1.30.0/plugins/autoloader/prism-autoloader.min.js";
       auto.onload = () => {
         const line = document.createElement("script");
         line.src =
-          "https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/line-numbers/prism-line-numbers.min.js";
+          "https://cdn.jsdelivr.net/npm/prismjs@1.30.0/plugins/line-numbers/prism-line-numbers.min.js";
         line.onload = resolve;
         document.head.appendChild(line);
       };
