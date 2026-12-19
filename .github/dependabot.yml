@@ -1,4 +1,6 @@
-# Dependabot version updates.
+# Dependabot version updates. Policy (docs: CLAUDE.md > Dependencies): exact
+# pins, and no version younger than 21 days (cooldown) to blunt supply-chain
+# attacks. Security updates bypass the cooldown by design.
 # Not covered (Dependabot can't see them): CDN-pinned libraries in
 # frontend/src/index.html, CodeBlock.vue and games/src/index.html, and Lambda
 # runtimes. See #277.
@@ -8,6 +10,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 21
     groups:
       actions:
         update-types: [minor, patch]
@@ -16,6 +20,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 21
     groups:
       npm:
         update-types: [minor, patch]
@@ -26,6 +32,8 @@ updates:
       - /jupyter
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 21
     groups:
       pip:
         update-types: [minor, patch]
@@ -42,6 +50,8 @@ updates:
       - /spotify/terraform
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 21
     groups:
       terraform:
         update-types: [minor, patch]

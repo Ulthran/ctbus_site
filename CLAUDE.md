@@ -80,3 +80,9 @@ Workflows run per service area on push/PR to `master`/`dev`:
 | `spotify.yml` | `spotify/` | Prettier, Terraform fmt/validate |
 | `jupyter.yml` | `jupyter/` | Terraform fmt/validate |
 | `health-checks.yml` | Scheduled weekly | Broken links, critical docs |
+
+## Dependencies (supply-chain policy)
+
+- **Pin exact versions.** No `^`, `~`, `>=` or floating tags: npm (`package.json`), pip (`requirements.txt`: `==`), Terraform providers (committed `.terraform.lock.hcl`; use `= x.y.z` when a constraint is declared), CDN `<script>`/`<link>` URLs (full version + SRI hash), tool installs in workflows (`prettier@x.y.z`, `black==x.y.z`), and GitHub Actions (full commit SHA with a `# vX.Y.Z` comment).
+- **Minimum age of 21 days.** Don't adopt a package/action/provider version released less than three weeks ago. Dependabot enforces this with `cooldown: default-days: 21`; do the same by hand for anything Dependabot can't see (CDN libs, Lambda runtimes, tool installs). Check the release date before bumping. Security fixes may bypass this, deliberately.
+- Update through PRs; never `latest`.
