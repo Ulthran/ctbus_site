@@ -1,4 +1,4 @@
-import posts from "/src/data/posts.js";
-import projects from "/src/data/projects.js";
+import posts from "./data/posts.js";
+import projects from "./data/projects.js";
 window.posts = posts;
 window.projects = projects;
