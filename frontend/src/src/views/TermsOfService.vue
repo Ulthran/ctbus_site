@@ -3,6 +3,7 @@ import SimplePage from "../components/SimplePage.vue";
 </script>
 
 <template>
+  <!-- eslint-disable i18next/no-literal-string -->
   <SimplePage title="Terms of Service">
     <div class="text-left mx-auto" style="max-width: 42rem">
       <p><em>Last updated: December 2026</em></p>
