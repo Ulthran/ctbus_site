@@ -6,8 +6,8 @@ const info = projects["ctbus-site"];
 
 const badges = [
   {
-    href: "https://github.com/Ulthran/ctbus_site/actions/workflows/main.yml",
-    src: "https://github.com/Ulthran/ctbus_site/actions/workflows/main.yml/badge.svg",
+    href: "https://github.com/Ulthran/ctbus_site/actions/workflows/frontend.yml",
+    src: "https://github.com/Ulthran/ctbus_site/actions/workflows/frontend.yml/badge.svg",
     alt: "CI/CD",
   },
   {
