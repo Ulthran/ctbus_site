@@ -23,6 +23,9 @@ import {
   cookie,
   safePath,
   mayAccess,
+  escapeHtml,
+  html,
+  redirect,
 } from "./lib.mjs";
 
 const SSM_PREFIX = process.env.SSM_PREFIX || "/ctbus-auth"; // {prefix}/google_client_id, google_client_secret, session_secret, apps/<app>/secret
@@ -32,13 +35,15 @@ const AUTH_ORIGIN =
 const APPS = JSON.parse(process.env.APPS || "{}"); // { wh40k: { host: "wh40k.charliebushman.com" } }
 const SESSION_DAYS = 14;
 const HANDOFF_SECONDS = 60;
+const CONFIG_TTL_MS = 5 * 60 * 1000; // a rotated secret is picked up within this long
 
 const ssm = new SSMClient({});
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 let config;
+let configExpires = 0;
 
 async function load() {
-  if (config) return config;
+  if (config && Date.now() < configExpires) return config;
   const get = async (n) =>
     (
       await ssm.send(
@@ -66,31 +71,17 @@ async function load() {
     if (m) appSecrets[m[1]] = p.Value;
   }
   config = { clientId, clientSecret, sessionSecret, appSecrets };
+  configExpires = Date.now() + CONFIG_TTL_MS;
   return config;
 }
 
-const html = (status, body, headers = {}, cookies = []) => ({
-  statusCode: status,
-  headers: {
-    "content-type": "text/html; charset=utf-8",
-    "cache-control": "no-store",
-    "x-content-type-options": "nosniff",
-    ...headers,
-  },
-  cookies,
-  body,
-});
-const redirect = (url, cookies = []) => ({
-  statusCode: 302,
-  headers: { location: url, "cache-control": "no-store" },
-  cookies,
-  body: "",
-});
-const page = (title, msg) =>
-  html(
-    title.startsWith("4") ? Number(title.slice(0, 3)) : 200,
-    `<!doctype html><meta charset=utf-8><title>${title}</title><body style="font:16px system-ui;max-width:32rem;margin:4rem auto"><h1>${title}</h1><p>${msg}</p>`
-  );
+const document = (title, body) =>
+  `<!doctype html><meta charset=utf-8><title>${title}</title><body style="font:16px system-ui;max-width:32rem;margin:4rem auto">${body}`;
+// msg is HTML: escape anything that came from outside before putting it in.
+const page = (status, title, msg, cookies = []) =>
+  html(status, document(title, `<h1>${title}</h1><p>${msg}</p>`), cookies);
+const SIGN_OUT =
+  '<form method="post" action="/logout"><button type="submit">Sign out</button></form>';
 
 async function emailApps(email) {
   const r = await ddb.send(
@@ -128,16 +119,17 @@ export async function handler(event) {
 
   if (path === "/login") {
     const app = q.app;
-    if (!APPS[app] || !cfg.appSecrets[app])
-      return page("400 Unknown app", "That app is not registered.");
+    if (!Object.hasOwn(APPS, app ?? "") || !cfg.appSecrets[app])
+      return page(400, "400 Unknown app", "That app is not registered.");
     const ret = safePath(q.return);
     const sess = verify(ck.sso, cfg.sessionSecret, { aud: "sso" });
     if (sess) {
       const h = await handoff(cfg, sess.sub, app, ret, []);
       if (h.url) return redirect(h.url);
       return page(
+        403,
         "403 No access",
-        `${sess.sub} is signed in but does not have access to ${app}. <a href="/logout">Sign out</a>`
+        `${escapeHtml(sess.sub)} is signed in but does not have access to ${escapeHtml(app)}.${SIGN_OUT}`
       );
     }
     const verifier = randomToken(32),
@@ -175,6 +167,7 @@ export async function handler(event) {
     const st = verify(q.state, cfg.sessionSecret, { aud: "state" });
     if (!st || ck.oauth_state !== q.state || !q.code)
       return page(
+        400,
         "400 Sign-in expired",
         "Start again from the app you were visiting."
       );
@@ -191,7 +184,7 @@ export async function handler(event) {
       }),
     });
     if (!tok.ok)
-      return page("400 Sign-in failed", "Google rejected the sign-in.");
+      return page(400, "400 Sign-in failed", "Google rejected the sign-in.");
     // The ID token came straight from Google's token endpoint over TLS, so its signature need not be re-checked (OIDC Core 3.1.3.7).
     const claims = JSON.parse(
       Buffer.from(
@@ -210,7 +203,11 @@ export async function handler(event) {
       claims.email_verified !== true ||
       !claims.email
     ) {
-      return page("400 Sign-in failed", "The identity could not be verified.");
+      return page(
+        400,
+        "400 Sign-in failed",
+        "The identity could not be verified."
+      );
     }
     const now = Math.floor(Date.now() / 1000);
     const sso = sign(
@@ -227,23 +224,34 @@ export async function handler(event) {
     ];
     const h = await handoff(cfg, claims.email, st.app, st.ret, cookies);
     if (h.url) return redirect(h.url, cookies);
-    return html(
+    return page(
       403,
-      `<!doctype html><meta charset=utf-8><title>No access</title><body style="font:16px system-ui;max-width:32rem;margin:4rem auto"><h1>No access</h1><p>${claims.email.replace(/[<&]/g, "")} is not on the list for ${st.app.replace(/[^\w-]/g, "")}. Ask Charlie. <a href="/logout">Sign out</a></p>`,
-      {},
+      "No access",
+      `${escapeHtml(claims.email)} is not on the list for ${escapeHtml(st.app)}. Ask Charlie.${SIGN_OUT}`,
       cookies
     );
   }
 
-  if (path === "/logout")
-    return redirect(`${AUTH_ORIGIN}/`, [cookie("sso", "", { maxAge: 0 })]);
+  // A plain link (GET) only shows the button, so another site cannot sign anyone out.
+  if (path === "/logout") {
+    if (event.requestContext?.http?.method !== "POST")
+      return page(200, "Sign out", SIGN_OUT);
+    if (event.headers?.origin !== AUTH_ORIGIN)
+      return page(403, "403 Forbidden", "Sign out from this site.");
+    return redirect(`${AUTH_ORIGIN}/`, [cookie("sso", "", { maxAge: 0 })], 303);
+  }
 
   if (path === "/") {
     const sess = verify(ck.sso, cfg.sessionSecret, { aud: "sso" });
     return html(
       200,
-      `<!doctype html><meta charset=utf-8><title>auth</title><body style="font:16px system-ui;max-width:32rem;margin:4rem auto">${sess ? `Signed in as ${sess.sub.replace(/[<&]/g, "")}. <a href="/logout">Sign out</a>` : "Not signed in."}`
+      document(
+        "auth",
+        sess
+          ? `Signed in as ${escapeHtml(sess.sub)}.${SIGN_OUT}`
+          : "Not signed in."
+      )
     );
   }
-  return page("404 Not found", "Nothing here.");
+  return page(404, "404 Not found", "Nothing here.");
 }
