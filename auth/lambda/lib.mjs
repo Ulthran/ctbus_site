@@ -78,3 +78,46 @@ export function safePath(p) {
 export function mayAccess(apps, app) {
   return Array.isArray(apps) && (apps.includes(app) || apps.includes("*"));
 }
+
+export const escapeHtml = (s) =>
+  String(s).replace(
+    /[&<>"']/g,
+    (c) =>
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      })[c]
+  );
+
+// Sent on every response. The pages have no scripts and nothing may frame them.
+// Referrer-Policy stays "same-origin" rather than "no-referrer": the latter makes browsers send "Origin: null" on the
+// logout form, which would fail the origin check.
+export const securityHeaders = {
+  "cache-control": "no-store",
+  "content-security-policy":
+    "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+  "referrer-policy": "same-origin",
+  "strict-transport-security": "max-age=31536000",
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+};
+
+export const html = (status, body, cookies = []) => ({
+  statusCode: status,
+  headers: {
+    ...securityHeaders,
+    "content-type": "text/html; charset=utf-8",
+  },
+  cookies,
+  body,
+});
+
+export const redirect = (url, cookies = [], status = 302) => ({
+  statusCode: status,
+  headers: { ...securityHeaders, location: url },
+  cookies,
+  body: "",
+});

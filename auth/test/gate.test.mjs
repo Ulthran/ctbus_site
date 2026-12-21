@@ -54,6 +54,13 @@ test("callback with valid handoff sets cookie and returns to ret", () => {
   assert.match(r.cookies.gate.attributes, /HttpOnly/);
   assert.ok(r.cookies.gate.value.includes("."));
 });
+test("callback never redirects to a path with control characters", () => {
+  for (const ret of ["/\t/evil.com", "/\n/evil.com", "/a\r\nb"]) {
+    const t = sign({ aud: "wh40k", exp: now + 30, sub: "a", ret }, SECRET);
+    const r = handler(ev("/_auth/callback", { qs: { t: { value: t } } }));
+    assert.equal(r.headers.location.value, "/");
+  }
+});
 test("callback with bad token or hostile ret does not set cookie", () => {
   assert.equal(
     handler(ev("/_auth/callback", { qs: { t: { value: "x.y" } } })).cookies,

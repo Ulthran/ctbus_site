@@ -141,6 +141,8 @@ resource "aws_lambda_function" "auth" {
 resource "aws_apigatewayv2_api" "auth" {
   name          = "ctbus-auth"
   protocol_type = "HTTP"
+  # Only the custom domain: the default execute-api address has no reason to serve sign-ins.
+  disable_execute_api_endpoint = true
 }
 
 resource "aws_apigatewayv2_integration" "auth" {

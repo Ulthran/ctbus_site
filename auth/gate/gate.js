@@ -63,6 +63,9 @@ function safePath(p) {
     p.indexOf("\\") !== -1
   )
     return "/";
+  // Browsers drop tabs and newlines from URLs, which would turn "/\t/host" into "//host".
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001f]/.test(p)) return "/";
   return p;
 }
 

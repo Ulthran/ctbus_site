@@ -20,6 +20,15 @@ browser ─▶ gate.js verifies t, sets a host-only HttpOnly cookie (8h), 302 to
 * Redirect targets come from the registered `apps` map, and the post-login path must be a same-site relative path.
 * Removing someone from the access list takes effect on their next handoff, at most 8 hours (the gate cookie lifetime).
 
+## Decisions
+
+* **Sign out** is a POST from `auth.` itself. A plain link to `/logout` shows a button.
+* **Handoff tokens** can be replayed for their 60 seconds, and travel in the query string. Accepted: a token opens one
+  app for one already-approved person, and single use would need shared state at the edge.
+* **No instant revocation.** The `sso` session lasts 14 days, but access is re-checked at every handoff, so removing
+  someone bites within 8 hours. To cut everyone off at once, rotate the app's secret and redeploy its gate.
+* **Secrets** are re-read from SSM every 5 minutes. A gate has its secret compiled in, so redeploy it after rotating.
+
 ## Layout
 
 * `lambda/` — the auth service (Node 22, no dependencies). `lib.mjs` has the pure helpers.
