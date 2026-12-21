@@ -95,7 +95,7 @@ export const escapeHtml = (s) =>
 // Sent on every response. The pages have no scripts and nothing may frame them.
 // Referrer-Policy stays "same-origin" rather than "no-referrer": the latter makes browsers send "Origin: null" on the
 // logout form, which would fail the origin check.
-export const SECURITY_HEADERS = {
+export const securityHeaders = {
   "cache-control": "no-store",
   "content-security-policy":
     "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
@@ -108,7 +108,7 @@ export const SECURITY_HEADERS = {
 export const html = (status, body, cookies = []) => ({
   statusCode: status,
   headers: {
-    ...SECURITY_HEADERS,
+    ...securityHeaders,
     "content-type": "text/html; charset=utf-8",
   },
   cookies,
@@ -117,7 +117,7 @@ export const html = (status, body, cookies = []) => ({
 
 export const redirect = (url, cookies = [], status = 302) => ({
   statusCode: status,
-  headers: { ...SECURITY_HEADERS, location: url },
+  headers: { ...securityHeaders, location: url },
   cookies,
   body: "",
 });

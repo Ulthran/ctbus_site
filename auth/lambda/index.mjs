@@ -35,7 +35,7 @@ const AUTH_ORIGIN =
 const APPS = JSON.parse(process.env.APPS || "{}"); // { wh40k: { host: "wh40k.charliebushman.com" } }
 const SESSION_DAYS = 14;
 const HANDOFF_SECONDS = 60;
-const CONFIG_TTL_MS = 5 * 60 * 1000; // a rotated secret is picked up within this long
+const configTtlMs = 5 * 60 * 1000; // a rotated secret is picked up within this long
 
 const ssm = new SSMClient({});
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
@@ -71,7 +71,7 @@ async function load() {
     if (m) appSecrets[m[1]] = p.Value;
   }
   config = { clientId, clientSecret, sessionSecret, appSecrets };
-  configExpires = Date.now() + CONFIG_TTL_MS;
+  configExpires = Date.now() + configTtlMs;
   return config;
 }
 
@@ -80,7 +80,7 @@ const document = (title, body) =>
 // msg is HTML: escape anything that came from outside before putting it in.
 const page = (status, title, msg, cookies = []) =>
   html(status, document(title, `<h1>${title}</h1><p>${msg}</p>`), cookies);
-const SIGN_OUT =
+const signOutForm =
   '<form method="post" action="/logout"><button type="submit">Sign out</button></form>';
 
 async function emailApps(email) {
@@ -119,7 +119,7 @@ export async function handler(event) {
 
   if (path === "/login") {
     const app = q.app;
-    if (!Object.hasOwn(APPS, app ?? "") || !cfg.appSecrets[app])
+    if (!Object.keys(APPS).includes(app) || !cfg.appSecrets[app])
       return page(400, "400 Unknown app", "That app is not registered.");
     const ret = safePath(q.return);
     const sess = verify(ck.sso, cfg.sessionSecret, { aud: "sso" });
@@ -129,7 +129,7 @@ export async function handler(event) {
       return page(
         403,
         "403 No access",
-        `${escapeHtml(sess.sub)} is signed in but does not have access to ${escapeHtml(app)}.${SIGN_OUT}`
+        `${escapeHtml(sess.sub)} is signed in but does not have access to ${escapeHtml(app)}.${signOutForm}`
       );
     }
     const verifier = randomToken(32),
@@ -227,7 +227,7 @@ export async function handler(event) {
     return page(
       403,
       "No access",
-      `${escapeHtml(claims.email)} is not on the list for ${escapeHtml(st.app)}. Ask Charlie.${SIGN_OUT}`,
+      `${escapeHtml(claims.email)} is not on the list for ${escapeHtml(st.app)}. Ask Charlie.${signOutForm}`,
       cookies
     );
   }
@@ -235,7 +235,7 @@ export async function handler(event) {
   // A plain link (GET) only shows the button, so another site cannot sign anyone out.
   if (path === "/logout") {
     if (event.requestContext?.http?.method !== "POST")
-      return page(200, "Sign out", SIGN_OUT);
+      return page(200, "Sign out", signOutForm);
     if (event.headers?.origin !== AUTH_ORIGIN)
       return page(403, "403 Forbidden", "Sign out from this site.");
     return redirect(`${AUTH_ORIGIN}/`, [cookie("sso", "", { maxAge: 0 })], 303);
@@ -248,7 +248,7 @@ export async function handler(event) {
       document(
         "auth",
         sess
-          ? `Signed in as ${escapeHtml(sess.sub)}.${SIGN_OUT}`
+          ? `Signed in as ${escapeHtml(sess.sub)}.${signOutForm}`
           : "Not signed in."
       )
     );
