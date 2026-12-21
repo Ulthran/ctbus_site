@@ -22,6 +22,9 @@ data "archive_file" "notion_automations" {
 resource "aws_iam_role" "notion_automations" {
   name = "notion-automations-role"
 
+  # CI may only write this role while the boundary is attached, see ci/iam/README.md
+  permissions_boundary = "arn:aws:iam::832242454463:policy/ctbus-ci-lambda-boundary"
+
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{

@@ -1,6 +1,7 @@
 name: jupyter
 
 on:
+  workflow_dispatch:
   push:
     branches: [main, master, dev]
     paths:
@@ -58,7 +59,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     needs: lint
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
     permissions:
       id-token: write
       contents: read

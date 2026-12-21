@@ -1,0 +1,276 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "StateBucket",
+      "Effect": "Allow",
+      "Action": [
+        "s3:ListBucket",
+        "s3:GetBucketLocation",
+        "s3:GetBucketVersioning"
+      ],
+      "Resource": "arn:aws:s3:::ctbus-tfstates"
+    },
+    {
+      "Sid": "StateObjects",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject"
+      ],
+      "Resource": [
+        "arn:aws:s3:::ctbus-tfstates/ctbus_site/*",
+        "arn:aws:s3:::ctbus-tfstates/env:/*/ctbus_site/*"
+      ]
+    },
+    {
+      "Sid": "NoAuthState",
+      "Effect": "Deny",
+      "Action": "s3:*",
+      "Resource": "arn:aws:s3:::ctbus-tfstates/ctbus_site/auth.tfstate*"
+    },
+    {
+      "Sid": "SiteBuckets",
+      "Effect": "Allow",
+      "Action": "s3:*",
+      "Resource": [
+        "arn:aws:s3:::ctbus-site-assets",
+        "arn:aws:s3:::ctbus-site-assets/*",
+        "arn:aws:s3:::ctbus-site-jupyter",
+        "arn:aws:s3:::ctbus-site-jupyter/*",
+        "arn:aws:s3:::ctbus-site-games",
+        "arn:aws:s3:::ctbus-site-games/*",
+        "arn:aws:s3:::ctbus-site-frontend-*",
+        "arn:aws:s3:::ctbus-site-frontend-*/*"
+      ]
+    },
+    {
+      "Sid": "CloudFrontReadAndCreate",
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:Get*",
+        "cloudfront:List*",
+        "cloudfront:Describe*",
+        "cloudfront:CreateDistribution",
+        "cloudfront:CreateDistributionWithTags",
+        "cloudfront:CreateCloudFrontOriginAccessIdentity",
+        "cloudfront:UpdateCloudFrontOriginAccessIdentity",
+        "cloudfront:DeleteCloudFrontOriginAccessIdentity",
+        "cloudfront:CreateResponseHeadersPolicy",
+        "cloudfront:UpdateResponseHeadersPolicy",
+        "cloudfront:DeleteResponseHeadersPolicy"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "CloudFrontSites",
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:UpdateDistribution",
+        "cloudfront:DeleteDistribution",
+        "cloudfront:CreateInvalidation",
+        "cloudfront:TagResource",
+        "cloudfront:UntagResource"
+      ],
+      "Resource": [
+        "arn:aws:cloudfront::832242454463:distribution/E3RII1JOHYB14M",
+        "arn:aws:cloudfront::832242454463:distribution/ETFWUJDKY89JY",
+        "arn:aws:cloudfront::832242454463:distribution/E9PPLKS4ICECG",
+        "arn:aws:cloudfront::832242454463:distribution/E2OJ2HHFUBGAKL",
+        "arn:aws:cloudfront::832242454463:distribution/E18A1UYSRI257I"
+      ]
+    },
+    {
+      "Sid": "CloudFrontFunctions",
+      "Effect": "Allow",
+      "Action": "cloudfront:*",
+      "Resource": "arn:aws:cloudfront::832242454463:function/ctbus-site-*"
+    },
+    {
+      "Sid": "Route53Read",
+      "Effect": "Allow",
+      "Action": [
+        "route53:ListHostedZones",
+        "route53:ListHostedZonesByName",
+        "route53:GetChange"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "Route53ZoneRead",
+      "Effect": "Allow",
+      "Action": [
+        "route53:GetHostedZone",
+        "route53:ListResourceRecordSets",
+        "route53:ListTagsForResource"
+      ],
+      "Resource": "arn:aws:route53:::hostedzone/Z08776213NJO49P2Z8S9E"
+    },
+    {
+      "Sid": "Route53SiteRecords",
+      "Effect": "Allow",
+      "Action": "route53:ChangeResourceRecordSets",
+      "Resource": "arn:aws:route53:::hostedzone/Z08776213NJO49P2Z8S9E",
+      "Condition": {
+        "ForAllValues:StringEquals": {
+          "route53:ChangeResourceRecordSetsNormalizedRecordNames": [
+            "charliebushman.com",
+            "www.charliebushman.com",
+            "dev.charliebushman.com",
+            "assets.charliebushman.com",
+            "jupyter.charliebushman.com",
+            "games.charliebushman.com"
+          ],
+          "route53:ChangeResourceRecordSetsRecordTypes": [
+            "A"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "Acm",
+      "Effect": "Allow",
+      "Action": [
+        "acm:DescribeCertificate",
+        "acm:ListCertificates"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "Lambda",
+      "Effect": "Allow",
+      "Action": "lambda:*",
+      "Resource": [
+        "arn:aws:lambda:us-east-1:832242454463:function:spotify-playlists",
+        "arn:aws:lambda:us-east-1:832242454463:function:spotify-playlists:*",
+        "arn:aws:lambda:us-east-1:832242454463:function:maintenance",
+        "arn:aws:lambda:us-east-1:832242454463:function:maintenance:*",
+        "arn:aws:lambda:us-east-1:832242454463:function:notion-automations",
+        "arn:aws:lambda:us-east-1:832242454463:function:notion-automations:*"
+      ]
+    },
+    {
+      "Sid": "LambdaRoles",
+      "Effect": "Allow",
+      "Action": [
+        "iam:GetRole",
+        "iam:GetRolePolicy",
+        "iam:ListRolePolicies",
+        "iam:ListAttachedRolePolicies",
+        "iam:ListInstanceProfilesForRole",
+        "iam:DeleteRole",
+        "iam:DeleteRolePolicy",
+        "iam:TagRole",
+        "iam:UntagRole"
+      ],
+      "Resource": [
+        "arn:aws:iam::832242454463:role/spotify-playlists-role",
+        "arn:aws:iam::832242454463:role/maintenance-role",
+        "arn:aws:iam::832242454463:role/notion-automations-role"
+      ]
+    },
+    {
+      "Sid": "LambdaRolesWriteOnlyWithBoundary",
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreateRole",
+        "iam:PutRolePolicy"
+      ],
+      "Resource": [
+        "arn:aws:iam::832242454463:role/spotify-playlists-role",
+        "arn:aws:iam::832242454463:role/maintenance-role",
+        "arn:aws:iam::832242454463:role/notion-automations-role"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::832242454463:policy/ctbus-ci-lambda-boundary"
+        }
+      }
+    },
+    {
+      "Sid": "LambdaRolesAttachBasicOnly",
+      "Effect": "Allow",
+      "Action": [
+        "iam:AttachRolePolicy",
+        "iam:DetachRolePolicy"
+      ],
+      "Resource": [
+        "arn:aws:iam::832242454463:role/spotify-playlists-role",
+        "arn:aws:iam::832242454463:role/maintenance-role",
+        "arn:aws:iam::832242454463:role/notion-automations-role"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::832242454463:policy/ctbus-ci-lambda-boundary"
+        },
+        "ArnEquals": {
+          "iam:PolicyARN": "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+        }
+      }
+    },
+    {
+      "Sid": "PassLambdaRoles",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": [
+        "arn:aws:iam::832242454463:role/spotify-playlists-role",
+        "arn:aws:iam::832242454463:role/maintenance-role",
+        "arn:aws:iam::832242454463:role/notion-automations-role"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": "lambda.amazonaws.com"
+        }
+      }
+    },
+    {
+      "Sid": "Events",
+      "Effect": "Allow",
+      "Action": "events:*",
+      "Resource": "arn:aws:events:us-east-1:832242454463:rule/notion-automations*"
+    },
+    {
+      "Sid": "AlertsTopic",
+      "Effect": "Allow",
+      "Action": "sns:*",
+      "Resource": [
+        "arn:aws:sns:us-east-1:832242454463:notion-task-alerts",
+        "arn:aws:sns:us-east-1:832242454463:notion-task-alerts:*"
+      ]
+    },
+    {
+      "Sid": "AlertsSubscriptions",
+      "Effect": "Allow",
+      "Action": [
+        "sns:GetSubscriptionAttributes",
+        "sns:Unsubscribe"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "LogGroupList",
+      "Effect": "Allow",
+      "Action": "logs:DescribeLogGroups",
+      "Resource": "*"
+    },
+    {
+      "Sid": "LogGroups",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:DeleteLogGroup",
+        "logs:PutRetentionPolicy",
+        "logs:ListTagsLogGroup",
+        "logs:TagLogGroup",
+        "logs:ListTagsForResource",
+        "logs:TagResource"
+      ],
+      "Resource": [
+        "arn:aws:logs:us-east-1:832242454463:log-group:/aws/lambda/spotify-playlists*",
+        "arn:aws:logs:us-east-1:832242454463:log-group:/aws/lambda/maintenance*",
+        "arn:aws:logs:us-east-1:832242454463:log-group:/aws/lambda/notion-automations*"
+      ]
+    }
+  ]
+}
