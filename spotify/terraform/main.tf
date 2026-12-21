@@ -11,6 +11,9 @@ data "archive_file" "spotify_playlists" {
 resource "aws_iam_role" "spotify_lambda" {
   name = "spotify-playlists-role"
 
+  # CI may only write this role while the boundary is attached, see ci/iam/README.md
+  permissions_boundary = "arn:aws:iam::832242454463:policy/ctbus-ci-lambda-boundary"
+
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
