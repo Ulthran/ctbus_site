@@ -55,6 +55,14 @@ const badges = [
         looking.
       </v-card-text>
       <v-card-text>
+        Today it is a small set of independently deployed services: this Vue
+        frontend, a static assets bucket, a games site, the Jupyter-style
+        notebook site, a Google sign-in service that gates private apps, and a
+        small Lambda that lists my monthly playlists. Each is defined in
+        Terraform and deployed from GitHub Actions through short-lived OIDC
+        credentials, so there are no long-lived AWS keys in the repository.
+      </v-card-text>
+      <v-card-text>
         <v-row class="my-2" justify="center">
           <v-col cols="auto" v-for="badge in badges" :key="badge.href">
             <a :href="badge.href" target="_blank" rel="noopener noreferrer">

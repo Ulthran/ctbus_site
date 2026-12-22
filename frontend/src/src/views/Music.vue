@@ -42,15 +42,6 @@ onMounted(fetchMonthlyPlaylists);
       >
         <v-icon icon="fa-brands fa-spotify" />
       </v-btn>
-      <v-btn
-        class="p-6"
-        icon
-        href="https://0qn7o9e6pd.execute-api.us-east-1.amazonaws.com/Prod/"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        <v-icon icon="fa-solid fa-globe" />
-      </v-btn>
     </div>
     <v-container class="py-8 d-flex justify-center" v-if="loading">
       <v-progress-circular indeterminate aria-label="Loading playlists..." />
