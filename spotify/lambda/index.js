@@ -1,95 +1,181 @@
-// eslint-disable-next-line turbo/no-undeclared-env-vars, @shopify/prefer-module-scope-constants
-const CLIENT_ID = process.env.SPOTIFY_CLIENT_ID;
-// eslint-disable-next-line turbo/no-undeclared-env-vars, @shopify/prefer-module-scope-constants
-const CLIENT_SECRET = process.env.SPOTIFY_CLIENT_SECRET;
+"use strict";
 
-exports.handler = async function (event) {
-  const origin = event?.headers?.origin;
-  let corsOrigin = "https://charliebushman.com";
-  try {
-    if (origin) {
-      try {
-        const { hostname } = new URL(origin);
-        if (
-          hostname === "charliebushman.com" ||
-          hostname.endsWith(".charliebushman.com")
-        ) {
-          corsOrigin = origin;
-        }
-      } catch (_) {
-        // ignore invalid origin
-      }
+// Public, CORS-gated proxy for the monthly playlists shown on /music.
+// Spotify client credentials live in SSM Parameter Store (SecureString, put by hand,
+// never in Terraform or the Lambda environment):
+//   aws ssm put-parameter --name /ctbus-site/spotify/client_id --type SecureString --value ...
+//   aws ssm put-parameter --name /ctbus-site/spotify/client_secret --type SecureString --value ...
+
+const PARAM_CLIENT_ID = "/ctbus-site/spotify/client_id";
+const PARAM_CLIENT_SECRET = "/ctbus-site/spotify/client_secret";
+const DEFAULT_ORIGIN = "https://charliebushman.com";
+// Explicit allow-list: a dangling subdomain must not inherit access.
+const ALLOWED_ORIGINS = new Set([
+  DEFAULT_ORIGIN,
+  "https://www.charliebushman.com",
+  "https://dev.charliebushman.com",
+]);
+// Used for both the credentials and the playlist result (also the browser max-age).
+const CACHE_SECONDS = 300;
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+const MONTHLY = /[A-Z][a-z]{2} ['‘]\d{2}/;
+
+function pickOrigin(origin) {
+  return ALLOWED_ORIGINS.has(origin) ? origin : DEFAULT_ORIGIN;
+}
+
+function toResult(playlists) {
+  const filtered = playlists
+    .filter((p) => MONTHLY.test(p.name))
+    .map((p) => ({ ...p, name: p.name.replace("‘", "'") }));
+
+  filtered.sort((a, b) => {
+    const aYear = parseInt(a.name.slice(-2));
+    const bYear = parseInt(b.name.slice(-2));
+    if (aYear !== bYear) return bYear - aYear;
+    return (
+      MONTHS.indexOf(b.name.slice(0, 3)) - MONTHS.indexOf(a.name.slice(0, 3))
+    );
+  });
+
+  return filtered.map((p) => ({
+    name: p.name,
+    url: p.external_urls?.spotify || "#",
+    image: (p.images && p.images[2] && p.images[2].url) || "#",
+  }));
+}
+
+function createHandler({ ssm, fetchFn, now }) {
+  let creds = null; // { id, secret, at }
+  let cached = null; // { body, at }
+
+  async function getCredentials() {
+    if (creds && now() - creds.at < CACHE_SECONDS * 1000) return creds;
+    const params = await ssm.getParameters([
+      PARAM_CLIENT_ID,
+      PARAM_CLIENT_SECRET,
+    ]);
+    const byName = Object.fromEntries(params.map((p) => [p.Name, p.Value]));
+    if (!byName[PARAM_CLIENT_ID] || !byName[PARAM_CLIENT_SECRET]) {
+      throw new Error("Spotify credentials missing in SSM");
     }
-    const tokenRes = await fetch("https://accounts.spotify.com/api/token", {
+    creds = {
+      id: byName[PARAM_CLIENT_ID],
+      secret: byName[PARAM_CLIENT_SECRET],
+      at: now(),
+    };
+    return creds;
+  }
+
+  async function fetchPlaylists() {
+    const { id, secret } = await getCredentials();
+    const tokenRes = await fetchFn("https://accounts.spotify.com/api/token", {
       method: "POST",
       headers: {
         "Content-Type": "application/x-www-form-urlencoded",
         Authorization:
-          "Basic " +
-          Buffer.from(`${CLIENT_ID}:${CLIENT_SECRET}`).toString("base64"),
+          "Basic " + Buffer.from(`${id}:${secret}`).toString("base64"),
       },
       body: "grant_type=client_credentials",
     });
-    const tokenData = await tokenRes.json();
-    const token = tokenData.access_token;
+    if (!tokenRes.ok) {
+      throw new Error(`Spotify token request failed: ${tokenRes.status}`);
+    }
+    const { access_token: token } = await tokenRes.json();
+    if (!token) throw new Error("Spotify token response had no access_token");
 
     let url =
       "https://api.spotify.com/v1/users/charlie_bushman/playlists?limit=50";
     const playlists = [];
     while (url) {
-      const res = await fetch(url, {
+      const res = await fetchFn(url, {
         headers: { Authorization: `Bearer ${token}` },
       });
+      if (!res.ok) {
+        throw new Error(`Spotify playlists request failed: ${res.status}`);
+      }
       const data = await res.json();
       playlists.push(...(data.items || []).filter(Boolean));
       url = data.next;
     }
-
-    const regex = /[A-Z][a-z]{2} ['‘]\d{2}/;
-    const months = [
-      "Jan",
-      "Feb",
-      "Mar",
-      "Apr",
-      "May",
-      "Jun",
-      "Jul",
-      "Aug",
-      "Sep",
-      "Oct",
-      "Nov",
-      "Dec",
-    ];
-    const filtered = playlists
-      .filter((p) => regex.test(p.name))
-      .map((p) => ({ ...p, name: p.name.replace("‘", "'") }));
-
-    filtered.sort((a, b) => {
-      const aYear = parseInt(a.name.slice(-2));
-      const bYear = parseInt(b.name.slice(-2));
-      if (aYear !== bYear) return bYear - aYear;
-      const aMonth = months.indexOf(a.name.slice(0, 3));
-      const bMonth = months.indexOf(b.name.slice(0, 3));
-      return bMonth - aMonth;
-    });
-
-    const result = filtered.map((p) => ({
-      name: p.name,
-      url: p.external_urls?.spotify || "#",
-      image: (p.images && p.images[2] && p.images[2].url) || "#",
-    }));
-
-    return {
-      statusCode: 200,
-      headers: { "Access-Control-Allow-Origin": corsOrigin },
-      body: JSON.stringify(result),
-    };
-  } catch (e) {
-    console.error("Failed to fetch playlists", e);
-    return {
-      statusCode: 500,
-      headers: { "Access-Control-Allow-Origin": corsOrigin },
-      body: "error",
-    };
+    return JSON.stringify(toResult(playlists));
   }
+
+  return async function handler(event) {
+    const corsOrigin = pickOrigin(event?.headers?.origin);
+    const headers = {
+      "Access-Control-Allow-Origin": corsOrigin,
+      Vary: "Origin",
+      "Content-Type": "application/json",
+    };
+    const fresh = {
+      ...headers,
+      "Cache-Control": `public, max-age=${CACHE_SECONDS}`,
+    };
+
+    if (cached && now() - cached.at < CACHE_SECONDS * 1000) {
+      return { statusCode: 200, headers: fresh, body: cached.body };
+    }
+
+    try {
+      const body = await fetchPlaylists();
+      cached = { body, at: now() };
+      return { statusCode: 200, headers: fresh, body };
+    } catch (e) {
+      console.error("Failed to fetch playlists", e);
+      // Serve the last good result rather than a blank page, but only briefly.
+      if (cached) {
+        return {
+          statusCode: 200,
+          headers: { ...headers, "Cache-Control": "public, max-age=30" },
+          body: cached.body,
+        };
+      }
+      return {
+        statusCode: 502,
+        headers: { ...headers, "Cache-Control": "no-store" },
+        body: JSON.stringify({ error: "Playlists are unavailable right now" }),
+      };
+    }
+  };
+}
+
+exports.createHandler = createHandler;
+exports.pickOrigin = pickOrigin;
+
+// The AWS SDK v3 ships with the Lambda runtime; it is loaded lazily so tests do not need it.
+function sdkSsm() {
+  const { SSMClient, GetParametersCommand } = require("@aws-sdk/client-ssm");
+  const client = new SSMClient({});
+  return {
+    async getParameters(names) {
+      const out = await client.send(
+        new GetParametersCommand({ Names: names, WithDecryption: true })
+      );
+      return out.Parameters || [];
+    },
+  };
+}
+
+let handler;
+exports.handler = (event) => {
+  handler ??= createHandler({
+    ssm: sdkSsm(),
+    fetchFn: (...args) => fetch(...args),
+    now: () => Date.now(),
+  });
+  return handler(event);
 };
