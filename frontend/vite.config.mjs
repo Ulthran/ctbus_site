@@ -15,7 +15,7 @@ function assetsBase() {
     name: "assets-base-url",
     enforce: "pre",
     transform(code, id) {
-      return /\.(vue|js)(\?|$)/.test(id) && !id.includes("node_modules")
+      return /\.(?:vue|js)(?:\?|$)/.test(id) && !id.includes("node_modules")
         ? { code: swap(code), map: null }
         : null;
     },
