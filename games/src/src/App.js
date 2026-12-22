@@ -15,6 +15,16 @@ const styles = {
     textAlign: "center",
     marginBottom: 32,
   },
+  footer: {
+    textAlign: "center",
+    marginTop: 48,
+    fontSize: 14,
+    color: "#c5cde0",
+  },
+  footerLink: {
+    color: "#8fb3ff",
+    textDecoration: "underline",
+  },
   env: {
     display: "inline-block",
     padding: "4px 10px",
@@ -131,6 +141,27 @@ export function App() {
           description: game.description,
           link: game.link,
         })
+      )
+    ),
+    h(
+      "footer",
+      { style: styles.footer },
+      h(
+        "a",
+        {
+          href: "https://charliebushman.com/privacy",
+          style: styles.footerLink,
+        },
+        "Privacy Policy"
+      ),
+      " · ",
+      h(
+        "a",
+        {
+          href: "https://charliebushman.com/terms-of-service",
+          style: styles.footerLink,
+        },
+        "Terms of Service"
       )
     )
   );

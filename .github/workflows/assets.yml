@@ -6,11 +6,13 @@ on:
     branches: [main, master, dev]
     paths:
       - "assets/**"
+      - "modules/**"
       - ".github/workflows/assets.yml"
   pull_request:
     branches: [main, master, dev]
     paths:
       - "assets/**"
+      - "modules/**"
       - ".github/workflows/assets.yml"
 
 permissions: {}

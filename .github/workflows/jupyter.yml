@@ -6,11 +6,13 @@ on:
     branches: [main, master, dev]
     paths:
       - "jupyter/**"
+      - "modules/**"
       - ".github/workflows/jupyter.yml"
   pull_request:
     branches: [main, master, dev]
     paths:
       - "jupyter/**"
+      - "modules/**"
       - ".github/workflows/jupyter.yml"
 
 permissions: {}

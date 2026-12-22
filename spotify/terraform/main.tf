@@ -29,22 +29,36 @@ resource "aws_iam_role_policy_attachment" "spotify_lambda_basic" {
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
 }
 
+data "aws_caller_identity" "me" {}
+
+# The Spotify client credentials are SecureString parameters put by hand (never through Terraform, so they
+# stay out of state). See the header of lambda/index.js. The role's boundary also caps this to /ctbus-site/*.
+resource "aws_iam_role_policy" "spotify_secrets" {
+  name = "read-spotify-credentials"
+  role = aws_iam_role.spotify_lambda.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Action = ["ssm:GetParameters"]
+      Resource = [
+        "arn:aws:ssm:us-east-1:${data.aws_caller_identity.me.account_id}:parameter/ctbus-site/spotify/client_id",
+        "arn:aws:ssm:us-east-1:${data.aws_caller_identity.me.account_id}:parameter/ctbus-site/spotify/client_secret",
+      ]
+    }]
+  })
+}
+
 resource "aws_lambda_function" "spotify_playlists" {
-  #checkov:skip=CKV_AWS_173:KMS encryption for Lambda env vars is overkill for a personal portfolio
   function_name                  = "spotify-playlists"
   role                           = aws_iam_role.spotify_lambda.arn
   handler                        = "index.handler"
-  runtime                        = "nodejs20.x"
+  runtime                        = "nodejs22.x"
   filename                       = data.archive_file.spotify_playlists.output_path
   source_code_hash               = data.archive_file.spotify_playlists.output_base64sha256
   timeout                        = 15
   reserved_concurrent_executions = 10
-  environment {
-    variables = {
-      SPOTIFY_CLIENT_ID     = var.spotify_client_id
-      SPOTIFY_CLIENT_SECRET = var.spotify_client_secret
-    }
-  }
+  depends_on                     = [aws_iam_role_policy.spotify_secrets]
 }
 
 resource "aws_lambda_function_url" "spotify_playlists" {

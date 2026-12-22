@@ -4,24 +4,37 @@
 
 ## About
 
-This is a personal website for Charlie Bushman. It is a serverless, microservice grid comprised of a static assets CDN, the Vue frontend CDN, an additional API for accessing third party data sources (plus misc tasks). Each service is managed with Terraform.
+This is a personal website for Charlie Bushman: <https://charliebushman.com>. It is a serverless set of small services on AWS, each with its own Terraform and its own GitHub Actions workflow.
 
-<https://charliebushman.com>
+| Service | Directory | What it is |
+| --- | --- | --- |
+| Frontend | `frontend/` | The Vue single-page site (S3 + CloudFront), compiled in the browser |
+| Assets | `assets/` | Static images, documents and certificates (S3 + CloudFront) |
+| Games | `games/` | A small React single-page app on its own subdomain |
+| Jupyter | `jupyter/` | A JupyterLite site (notebooks run in the browser) |
+| Auth | `auth/` | Google sign-in and per-app access for private sites; applied by hand, see `auth/README.md` |
+| Spotify | `spotify/` | Lambda that serves the monthly playlists shown on `/music` |
+| Shared Terraform | `modules/` | Modules used by several services (CloudFront security headers) |
+| CI roles | `ci/iam/` | The policies behind the GitHub Actions deploy role (applied by hand) |
 
 ## Deployment
 
-To deploy a service:
+Merging to `master` deploys the changed services through GitHub Actions (AWS access via OIDC, no stored keys). Pull requests run lint, Terraform validate and unit tests; a frontend PR can also deploy a preview to the `dev` workspace after the `preview` environment is approved. The `ci-gate` check summarizes the lint jobs for the `master` ruleset.
+
+To deploy by hand (for example the `auth` service):
 
 - `git clone git@github.com:Ulthran/ctbus_site.git && cd ctbus_site`
-- Move into the desired service directory and initialize `cd frontend/terraform && terraform init`
-- Select your workspace `terraform workspace select dev`
-- Deploy stack/apply changes `terraform apply`
+- Move into the service directory and initialize: `cd frontend/terraform && terraform init`
+- The frontend uses workspaces (`main` is production, `dev` is the preview): `terraform workspace select dev`
+- Review the plan before applying: `terraform plan`, then `terraform apply`
 
-NOTE: The frontend service requires deployed versions of each other service (pulled from the remote Terraform state files).
-  
-To run locally, start the included Python development server:
+NOTE: The frontend service requires deployed versions of the assets and spotify services (pulled from the remote Terraform state files).
 
-- `python3 dev_server.py`
+## Local development
+
+Start the included Python development server (it fills in the same placeholders Terraform does):
+
+- `python3 dev_server.py` (options: `--port`, `--assets-base-url`, `--playlists-url`)
 
 Then open the given address in your browser.
 
@@ -33,10 +46,16 @@ Run the React single-page app locally with placeholder values filled for assets 
 
 The server injects `ASSETS_BASE_URL` (defaulting to `http://localhost:<port>/assets`) and `ENV_NAME` (defaulting to `local`).
 
+## Tests
+
+- `node --test "frontend/test/*.test.js"` (route rewrite, sitemap)
+- `node --test "auth/test/*.test.mjs"`
+- `node --test "spotify/test/*.test.js"`
+
 ## Security Vulnerabilities
 
-If you discover a security vulnerability, please send an e-mail to me via [ctbushman@gmail.com](mailto:ctbushman@gmail.com).
+Please report vulnerabilities privately; see [SECURITY.md](SECURITY.md).
 
 ## License
 
-This site is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+This site is open-sourced software licensed under the [MIT license](LICENSE).

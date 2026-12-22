@@ -22,6 +22,15 @@
       "Effect": "Allow",
       "Action": "kms:Decrypt",
       "Resource": "*"
+    },
+    {
+      "Sid": "ReadOwnSecrets",
+      "Effect": "Allow",
+      "Action": [
+        "ssm:GetParameter",
+        "ssm:GetParameters"
+      ],
+      "Resource": "arn:aws:ssm:us-east-1:832242454463:parameter/ctbus-site/*"
     }
   ]
 }
