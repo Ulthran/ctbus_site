@@ -247,6 +247,7 @@ const others = [
         :prepend-avatar="proj.img"
         :href="proj.link"
         :target="proj.link ? '_blank' : null"
+        :rel="proj.link ? 'noopener noreferrer' : null"
         width="85%"
       >
         <template v-slot:title>
@@ -265,9 +266,13 @@ const others = [
     <v-expansion-panels multiple>
       <v-expansion-panel v-for="proj in others" :key="proj.title">
         <v-expansion-panel-title>
-          <a :href="proj.link" target="_blank" class="text-decoration-none">{{
-            proj.title
-          }}</a>
+          <a
+            :href="proj.link"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-decoration-none"
+            >{{ proj.title }}</a
+          >
         </v-expansion-panel-title>
         <v-expansion-panel-text>{{ proj.desc }}</v-expansion-panel-text>
       </v-expansion-panel>

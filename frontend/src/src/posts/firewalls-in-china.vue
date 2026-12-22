@@ -23,10 +23,11 @@ const info = posts[slug];
       <a
         href="https://cetacademicprograms.com/college-study-abroad/programs/china/harbin-chinese-language/"
         target="_blank"
+        rel="noopener noreferrer"
         >CET</a
       >
       and the
-      <a href="http://en.hit.edu.cn/" target="_blank"
+      <a href="http://en.hit.edu.cn/" target="_blank" rel="noopener noreferrer"
         >Harbin Institute of Technology</a
       >
       (HIT). As part of the program, I was able to design a 1-on-1 class with a
@@ -77,6 +78,7 @@ const info = posts[slug];
         icon
         variant="text"
         target="_blank"
+        rel="noopener noreferrer"
         class="mx-2"
       >
         <v-icon icon="fas fa-file-alt"></v-icon>
@@ -86,6 +88,7 @@ const info = posts[slug];
         icon
         variant="text"
         target="_blank"
+        rel="noopener noreferrer"
         class="mx-2"
       >
         <v-icon icon="fas fa-file-alt"></v-icon>

@@ -378,7 +378,10 @@ onMounted(() => {
       >It is a time delayed system, which means it relies on previous values of
       itself to determine its present dynamics. It is inspired by biological
       systems and is also the model used by
-      <a href="https://www.nature.com/articles/ncomms1476" target="_blank"
+      <a
+        href="https://www.nature.com/articles/ncomms1476"
+        target="_blank"
+        rel="noopener noreferrer"
         >L. Appeltant in his thesis work developing the first example of a
         physical system being used for reservoir computing</a
       >. He (and later in a class taught by Rajarshi Roy, I) mimicked this
@@ -397,6 +400,7 @@ onMounted(() => {
         icon
         variant="text"
         target="_blank"
+        rel="noopener noreferrer"
       >
         <v-icon icon="fas fa-file-alt"></v-icon>
       </v-btn>
@@ -405,6 +409,7 @@ onMounted(() => {
         icon
         variant="text"
         target="_blank"
+        rel="noopener noreferrer"
         class="mx-2"
       >
         <v-icon icon="fas fa-file-powerpoint"></v-icon>

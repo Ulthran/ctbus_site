@@ -38,6 +38,7 @@ onMounted(fetchMonthlyPlaylists);
         icon
         href="https://open.spotify.com/user/charlie_bushman?si=0dd732a8d6da46b6"
         target="_blank"
+        rel="noopener noreferrer"
       >
         <v-icon icon="fa-brands fa-spotify" />
       </v-btn>
@@ -46,6 +47,7 @@ onMounted(fetchMonthlyPlaylists);
         icon
         href="https://0qn7o9e6pd.execute-api.us-east-1.amazonaws.com/Prod/"
         target="_blank"
+        rel="noopener noreferrer"
       >
         <v-icon icon="fa-solid fa-globe" />
       </v-btn>
@@ -66,7 +68,12 @@ onMounted(fetchMonthlyPlaylists);
     </div>
     <div class="d-flex flex-wrap justify-center" v-else>
       <div v-for="p in monthlies" :key="p.name" class="text-center ma-2">
-        <a :href="p.url" target="_blank" class="text-decoration-none">
+        <a
+          :href="p.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-decoration-none"
+        >
           <h2 class="text-subtitle-1 font-weight-bold">{{ p.name }}</h2>
           <img
             :src="p.image"

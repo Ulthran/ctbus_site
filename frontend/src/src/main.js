@@ -309,6 +309,32 @@ window.dataPath = `${basePath}/data`;
   });
 
   const vuetify = Vuetify.createVuetify({
+    // Vuetify's built-in controls (nav icon, alerts, expanders, ...) default to Material Design Icons,
+    // which this site does not load; map them to Font Awesome, which it does.
+    icons: {
+      aliases: {
+        menu: "fas fa-bars",
+        close: "fas fa-xmark",
+        cancel: "fas fa-circle-xmark",
+        delete: "fas fa-circle-xmark",
+        clear: "fas fa-circle-xmark",
+        success: "fas fa-circle-check",
+        info: "fas fa-circle-info",
+        warning: "fas fa-triangle-exclamation",
+        error: "fas fa-circle-exclamation",
+        prev: "fas fa-chevron-left",
+        next: "fas fa-chevron-right",
+        first: "fas fa-angles-left",
+        last: "fas fa-angles-right",
+        expand: "fas fa-chevron-down",
+        collapse: "fas fa-chevron-up",
+        dropdown: "fas fa-caret-down",
+        subgroup: "fas fa-caret-down",
+        complete: "fas fa-check",
+        sortAsc: "fas fa-arrow-up",
+        sortDesc: "fas fa-arrow-down",
+      },
+    },
     /*theme: {
         defaultTheme: 'dark',
         themes: {

@@ -35,6 +35,7 @@ const info = projects["chaos"];
             <a
               href="https://jupyter.charliebushman.com"
               target="_blank"
+              rel="noopener noreferrer"
               title="Jupyter Site"
             >
               <v-btn variant="text" icon>
@@ -46,6 +47,7 @@ const info = projects["chaos"];
             <a
               href="https://github.com/Ulthran/ctbus_site/tree/master/jupyter"
               target="_blank"
+              rel="noopener noreferrer"
               title="GitHub Repo"
             >
               <v-btn variant="text" icon>

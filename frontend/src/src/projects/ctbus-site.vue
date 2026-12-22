@@ -79,6 +79,7 @@ const badges = [
             <a
               href="https://charliebushman.com"
               target="_blank"
+              rel="noopener noreferrer"
               title="charliebushman.com"
             >
               <v-btn variant="text" icon>
@@ -90,6 +91,7 @@ const badges = [
             <a
               href="https://github.com/Ulthran/ctbus_site"
               target="_blank"
+              rel="noopener noreferrer"
               title="GitHub Repo"
             >
               <v-btn variant="text" icon>

@@ -51,6 +51,7 @@ const workCards = [
           :href="card.link.startsWith('/') ? undefined : card.link"
           :to="card.link.startsWith('/') ? card.link : undefined"
           :target="card.link.startsWith('/') ? undefined : '_blank'"
+          :rel="card.link.startsWith('/') ? undefined : 'noopener noreferrer'"
         >
           <v-row no-gutters>
             <v-col cols="12" md="4">
