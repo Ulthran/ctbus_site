@@ -47,9 +47,9 @@ function loadPrism() {
     document.head.appendChild(lineCss);
 
     const script = document.createElement("script");
-    script.src = "https://cdn.jsdelivr.net/npm/prismjs@1.30.0/prism.min.js";
+    script.src = "https://cdn.jsdelivr.net/npm/prismjs@1.30.0/prism.js";
     script.integrity =
-      "sha384-Cn/s7dpCMIb2rgIjtCYcpcv3LPJjUciybJ5G/sGMK025lFiqdJ4pRgUEgIcolGuJ";
+      "sha384-IfXV8q9IOAE+W1GXzqnINhrSCZlBZr69tB8V4IEhv9CCAzJ3eL+4UpAuHk30yRx8";
     script.crossOrigin = "anonymous";
     script.onload = () => {
       const auto = document.createElement("script");
