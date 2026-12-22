@@ -6,11 +6,13 @@ on:
     branches: [main, master, dev]
     paths:
       - "games/**"
+      - "modules/**"
       - ".github/workflows/games.yml"
   pull_request:
     branches: [main, master, dev]
     paths:
       - "games/**"
+      - "modules/**"
       - ".github/workflows/games.yml"
 
 permissions: {}
