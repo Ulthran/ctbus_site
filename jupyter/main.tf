@@ -92,8 +92,10 @@ resource "aws_cloudfront_origin_access_identity" "this" {
   comment = "Jupyter access"
 }
 
-# Origin Access Control replaces the legacy Origin Access Identity (#272). The OAI and its bucket-policy
-# statement stay for one release so the switch cannot cause a gap; a follow-up removes them.
+# Origin Access Control replaces the legacy Origin Access Identity (#272), in three steps so there is never a gap:
+#   1. (this change) create the OAC and let the bucket policy allow both the OAI and this distribution via OAC;
+#   2. switch the distribution origin to the OAC once step 1 is deployed;
+#   3. remove the OAI and its bucket-policy statement.
 resource "aws_cloudfront_origin_access_control" "this" {
   name                              = "${var.bucket_name}-oac"
   origin_access_control_origin_type = "s3"
@@ -171,9 +173,11 @@ resource "aws_cloudfront_distribution" "this" {
   aliases             = [local.alias]
 
   origin {
-    domain_name              = aws_s3_bucket.this.bucket_regional_domain_name
-    origin_id                = "jupyter-bucket"
-    origin_access_control_id = aws_cloudfront_origin_access_control.this.id
+    domain_name = aws_s3_bucket.this.bucket_regional_domain_name
+    origin_id   = "jupyter-bucket"
+    s3_origin_config {
+      origin_access_identity = aws_cloudfront_origin_access_identity.this.cloudfront_access_identity_path
+    }
   }
 
   default_cache_behavior {
