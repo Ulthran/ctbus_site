@@ -33,7 +33,7 @@ resource "aws_lambda_function" "maintenance" {
   function_name                  = "maintenance"
   role                           = aws_iam_role.maintenance_lambda.arn
   handler                        = "index.handler"
-  runtime                        = "nodejs20.x"
+  runtime                        = "nodejs22.x"
   filename                       = data.archive_file.maintenance.output_path
   source_code_hash               = data.archive_file.maintenance.output_base64sha256
   reserved_concurrent_executions = 5
