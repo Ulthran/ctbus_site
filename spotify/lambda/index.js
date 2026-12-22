@@ -1,5 +1,9 @@
 "use strict";
 
+/* eslint-disable @shopify/prefer-module-scope-constants, compat/compat, n/no-missing-require, n/no-unsupported-features/node-builtins --
+   Node 22 Lambda runtime: global fetch and the bundled AWS SDK v3 are available. The repo's .eslintrc.json
+   disables these too, but Codacy does not apply it yet (#276). */
+
 // Public, CORS-gated proxy for the monthly playlists shown on /music.
 // Spotify client credentials live in SSM Parameter Store (SecureString, put by hand,
 // never in Terraform or the Lambda environment):
