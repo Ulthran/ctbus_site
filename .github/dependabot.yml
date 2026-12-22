@@ -45,7 +45,6 @@ updates:
       - /frontend/terraform
       - /games
       - /jupyter
-      - /maintenance/terraform
       - /notion/terraform
       - /spotify/terraform
     schedule:
