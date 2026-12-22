@@ -110,13 +110,37 @@ resource "aws_cloudfront_origin_access_identity" "this" {
   comment = "Website access"
 }
 
+# Origin Access Control replaces the legacy Origin Access Identity (#272). The OAI and its bucket-policy
+# statement stay for one release so the switch cannot cause a gap; a follow-up removes them.
+resource "aws_cloudfront_origin_access_control" "this" {
+  name                              = "${local.bucket_name}-oac"
+  origin_access_control_origin_type = "s3"
+  signing_behavior                  = "always"
+  signing_protocol                  = "sigv4"
+}
+
 data "aws_iam_policy_document" "allow_cloudfront" {
+  # Legacy OAI access (removed in the follow-up once the distribution serves through OAC).
   statement {
     actions   = ["s3:GetObject"]
     resources = ["${aws_s3_bucket.this.arn}/*"]
     principals {
       type        = "AWS"
       identifiers = [aws_cloudfront_origin_access_identity.this.iam_arn]
+    }
+  }
+
+  statement {
+    actions   = ["s3:GetObject"]
+    resources = ["${aws_s3_bucket.this.arn}/*"]
+    principals {
+      type        = "Service"
+      identifiers = ["cloudfront.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "AWS:SourceArn"
+      values   = [aws_cloudfront_distribution.this.arn]
     }
   }
 }
@@ -172,11 +196,9 @@ resource "aws_cloudfront_distribution" "this" {
   aliases             = local.aliases
 
   origin {
-    domain_name = aws_s3_bucket.this.bucket_regional_domain_name
-    origin_id   = "s3-games"
-    s3_origin_config {
-      origin_access_identity = aws_cloudfront_origin_access_identity.this.cloudfront_access_identity_path
-    }
+    domain_name              = aws_s3_bucket.this.bucket_regional_domain_name
+    origin_id                = "s3-games"
+    origin_access_control_id = aws_cloudfront_origin_access_control.this.id
   }
 
   default_cache_behavior {
