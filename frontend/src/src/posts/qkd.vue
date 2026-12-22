@@ -78,6 +78,7 @@ const info = posts[slug];
       <a
         href="https://www.nist.gov/news-events/news/2022/07/nist-announces-first-four-quantum-resistant-cryptographic-algorithms"
         target="_blank"
+        rel="noopener noreferrer"
         >there</a
       >.</Paragraph
     >

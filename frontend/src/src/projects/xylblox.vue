@@ -36,7 +36,12 @@ const info = projects["xylblox"];
       <v-card-text>
         <v-row>
           <v-col cols="auto">
-            <a href="https://xylblox.com" target="_blank" title="Xylblox Site">
+            <a
+              href="https://xylblox.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Xylblox Site"
+            >
               <v-btn variant="text" icon>
                 <i class="fas fa-globe"></i>
               </v-btn>

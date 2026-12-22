@@ -150,7 +150,7 @@ const extraCerts = {
   <SimplePage title="Certifications">
     <v-row class="my-4" justify="center" align="center">
       <v-col cols="auto" v-for="cert in primaryCerts" :key="cert.href">
-        <a :href="cert.href" target="_blank">
+        <a :href="cert.href" target="_blank" rel="noopener noreferrer">
           <v-img
             :src="cert.src"
             :alt="cert.alt"

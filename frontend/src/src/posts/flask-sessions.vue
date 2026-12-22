@@ -87,8 +87,10 @@ const info = posts[slug];
       incurs no added cost and doesn't add any dependencies to the site (keeping
       bundle size down). So this is what I went with. And it still gives the
       ability to have a page where you (the user) can
-      <a href="/session" target="_blank">view and delete session data</a> from
-      this site.</Paragraph
+      <a href="/session" target="_blank" rel="noopener noreferrer"
+        >view and delete session data</a
+      >
+      from this site.</Paragraph
     >
     <Paragraph
       >This was my first foray into using session data on a website. If you have

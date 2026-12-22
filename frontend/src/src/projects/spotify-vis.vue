@@ -35,6 +35,7 @@ const info = projects["spotify-vis"];
             <a
               href="https://0qn7o9e6pd.execute-api.us-east-1.amazonaws.com/Prod/"
               target="_blank"
+              rel="noopener noreferrer"
               title="Spotify Vis Site"
             >
               <v-btn variant="text" icon>
@@ -46,6 +47,7 @@ const info = projects["spotify-vis"];
             <a
               href="https://github.com/Ulthran/spotify_vis"
               target="_blank"
+              rel="noopener noreferrer"
               title="GitHub Repo"
             >
               <v-btn variant="text" icon>

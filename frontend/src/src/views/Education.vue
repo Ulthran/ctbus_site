@@ -19,7 +19,12 @@ const schools = [
   <SimplePage title="Education">
     <v-row justify="center">
       <v-col cols="12" md="4" v-for="school in schools" :key="school.name">
-        <v-card class="ma-4" :href="school.link" target="_blank">
+        <v-card
+          class="ma-4"
+          :href="school.link"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
           <v-img
             :src="school.img"
             :alt="school.name"

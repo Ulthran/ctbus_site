@@ -28,6 +28,7 @@ const info = projects["ctbus-games"];
             <a
               href="https://games.charliebushman.com"
               target="_blank"
+              rel="noopener noreferrer"
               title="CTBus Games Site"
             >
               <v-btn variant="text" icon>
@@ -39,6 +40,7 @@ const info = projects["ctbus-games"];
             <a
               href="https://github.com/Ulthran/ctbus_site/tree/master/games"
               target="_blank"
+              rel="noopener noreferrer"
               title="GitHub Repo"
             >
               <v-btn variant="text" icon>

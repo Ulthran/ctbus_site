@@ -27,11 +27,17 @@ const info = posts[slug];
     >
     <Paragraph
       >The finished GitHub repository can be found
-      <a href="https://github.com/Ulthran/spotify_vis" target="_blank">here</a>
+      <a
+        href="https://github.com/Ulthran/spotify_vis"
+        target="_blank"
+        rel="noopener noreferrer"
+        >here</a
+      >
       and the live site
       <a
         href="https://0qn7o9e6pd.execute-api.us-east-1.amazonaws.com/Prod/"
         target="_blank"
+        rel="noopener noreferrer"
         >here</a
       >.</Paragraph
     >

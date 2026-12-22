@@ -24,6 +24,7 @@ import SquashIcon from "../svgs/Squash.vue";
           <a
             href="https://www.buda.org/en_us/t/mob-3"
             target="_blank"
+            rel="noopener noreferrer"
             title="M.O.B.: Hollaredutulliöh"
           >
             <div class="icon-bg" style="display: inline-block">
@@ -35,6 +36,7 @@ import SquashIcon from "../svgs/Squash.vue";
           <a
             href="https://twitter.com/BruisesUltimate"
             target="_blank"
+            rel="noopener noreferrer"
             title="Bruises: Compote ('19)"
           >
             <div class="icon-bg" style="display: inline-block">
@@ -46,6 +48,7 @@ import SquashIcon from "../svgs/Squash.vue";
           <a
             href="https://twitter.com/LoS_Ultimate"
             target="_blank"
+            rel="noopener noreferrer"
             title="League of Shadows: You either die a hero or live long enough to see yourself become the villain ('21)"
           >
             <div class="icon-bg" style="display: inline-block">
@@ -57,6 +60,7 @@ import SquashIcon from "../svgs/Squash.vue";
           <a
             href="https://twitter.com/loco_ultimate"
             target="_blank"
+            rel="noopener noreferrer"
             title="Loco: 1. 2. 3. 4. Loco. ('22)"
           >
             <div class="icon-bg" style="display: inline-block">
@@ -68,6 +72,7 @@ import SquashIcon from "../svgs/Squash.vue";
           <a
             href="https://twitter.com/WildCardult"
             target="_blank"
+            rel="noopener noreferrer"
             title="Wild Card: Uno, you know ('23)"
           >
             <div class="icon-bg" style="display: inline-block">
@@ -91,6 +96,7 @@ import SquashIcon from "../svgs/Squash.vue";
           <a
             href="https://www.chess.com/member/thwardenheimer"
             target="_blank"
+            rel="noopener noreferrer"
             title="My Chess.com profile"
           >
             <v-icon icon="fas fa-chess" class="icon-bg" size="48" />
