@@ -42,17 +42,6 @@ const info = projects["xylblox"];
               </v-btn>
             </a>
           </v-col>
-          <v-col cols="auto">
-            <a
-              href="https://github.com/Ulthran/minecraft_for_all"
-              target="_blank"
-              title="GitHub Repo"
-            >
-              <v-btn variant="text" icon>
-                <i class="fab fa-github"></i>
-              </v-btn>
-            </a>
-          </v-col>
         </v-row>
       </v-card-text>
     </v-card>

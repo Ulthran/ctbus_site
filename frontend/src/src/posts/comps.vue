@@ -381,13 +381,9 @@ onMounted(() => {
       <a href="https://www.nature.com/articles/ncomms1476" target="_blank"
         >L. Appeltant in his thesis work developing the first example of a
         physical system being used for reservoir computing</a
-      >. He (and later in a class taught by
-      <a
-        href="https://umdphysics.umd.edu/people/faculty/current/item/445-rroy.html"
-        target="_blank"
-        >Rajarshi Roy</a
-      >, I) mimicked this sytem's dynamics with a nonlinear, optoelectronic
-      circuit to act as a physical reservoir computer.</Paragraph
+      >. He (and later in a class taught by Rajarshi Roy, I) mimicked this
+      sytem's dynamics with a nonlinear, optoelectronic circuit to act as a
+      physical reservoir computer.</Paragraph
     >
     <Paragraph
       >In the paper I also explore a mechanical system being used as a reservoir
