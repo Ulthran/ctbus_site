@@ -95,3 +95,13 @@ test("only registered apps are accepted", async () => {
     assert.equal(r.statusCode, 400, String(app));
   }
 });
+
+test("every HTML page links to the privacy policy and terms", async () => {
+  const res = await handler({
+    rawPath: "/nope",
+    requestContext: { http: { method: "GET" } },
+    headers: {},
+  });
+  assert.match(res.body, /charliebushman\.com\/privacy/);
+  assert.match(res.body, /charliebushman\.com\/terms-of-service/);
+});
