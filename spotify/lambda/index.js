@@ -5,13 +5,19 @@
    disables these too, but Codacy does not apply it yet (#276). */
 
 // Public, CORS-gated proxy for the monthly playlists shown on /music.
+// Uses GET /me/playlists with the owner's refresh token: the older GET /users/{id}/playlists that
+// client-credentials could call stopped returning playlists created after Oct 2025.
 // Spotify client credentials live in SSM Parameter Store (SecureString, put by hand,
 // never in Terraform or the Lambda environment):
 //   aws ssm put-parameter --name /ctbus-site/spotify/client_id --type SecureString --value ...
 //   aws ssm put-parameter --name /ctbus-site/spotify/client_secret --type SecureString --value ...
+//   aws ssm put-parameter --name /ctbus-site/spotify/refresh_token --type SecureString --value ...
 
 const PARAM_CLIENT_ID = "/ctbus-site/spotify/client_id";
 const PARAM_CLIENT_SECRET = "/ctbus-site/spotify/client_secret";
+// Long-lived refresh token for the owner (scopes: playlist-read-private, playlist-read-collaborative).
+const PARAM_REFRESH_TOKEN = "/ctbus-site/spotify/refresh_token";
+const OWNER_ID = "charlie_bushman";
 const DEFAULT_ORIGIN = "https://charliebushman.com";
 // Explicit allow-list: a dangling subdomain must not inherit access.
 const ALLOWED_ORIGINS = new Set([
@@ -35,7 +41,8 @@ const MONTHS = [
   "Nov",
   "Dec",
 ];
-const MONTHLY = /[A-Z][a-z]{2} ['‘]\d{2}/;
+// "Nov '25", with any apostrophe variant Spotify or a keyboard may produce (' ‘ ’ ′ ´ `).
+const MONTHLY = /^([A-Z][a-z]{2}) ?['‘’′´`]?(\d{2})$/;
 
 function pickOrigin(origin) {
   return ALLOWED_ORIGINS.has(origin) ? origin : DEFAULT_ORIGIN;
@@ -43,8 +50,11 @@ function pickOrigin(origin) {
 
 function toResult(playlists) {
   const filtered = playlists
-    .filter((p) => MONTHLY.test(p.name))
-    .map((p) => ({ ...p, name: p.name.replace("‘", "'") }));
+    // Only the owner's own, public playlists: visitors cannot open anything else.
+    .filter((p) => p.owner?.id === OWNER_ID && p.public !== false)
+    .map((p) => ({ p, m: MONTHLY.exec((p.name || "").trim()) }))
+    .filter(({ m }) => m && MONTHS.includes(m[1]))
+    .map(({ p, m }) => ({ ...p, name: `${m[1]} '${m[2]}` }));
 
   filtered.sort((a, b) => {
     const aYear = parseInt(a.name.slice(-2));
@@ -71,21 +81,27 @@ function createHandler({ ssm, fetchFn, now }) {
     const params = await ssm.getParameters([
       PARAM_CLIENT_ID,
       PARAM_CLIENT_SECRET,
+      PARAM_REFRESH_TOKEN,
     ]);
     const byName = Object.fromEntries(params.map((p) => [p.Name, p.Value]));
-    if (!byName[PARAM_CLIENT_ID] || !byName[PARAM_CLIENT_SECRET]) {
+    if (
+      !byName[PARAM_CLIENT_ID] ||
+      !byName[PARAM_CLIENT_SECRET] ||
+      !byName[PARAM_REFRESH_TOKEN]
+    ) {
       throw new Error("Spotify credentials missing in SSM");
     }
     creds = {
       id: byName[PARAM_CLIENT_ID],
       secret: byName[PARAM_CLIENT_SECRET],
+      refresh: byName[PARAM_REFRESH_TOKEN],
       at: now(),
     };
     return creds;
   }
 
   async function fetchPlaylists() {
-    const { id, secret } = await getCredentials();
+    const { id, secret, refresh } = await getCredentials();
     const tokenRes = await fetchFn("https://accounts.spotify.com/api/token", {
       method: "POST",
       headers: {
@@ -93,7 +109,10 @@ function createHandler({ ssm, fetchFn, now }) {
         Authorization:
           "Basic " + Buffer.from(`${id}:${secret}`).toString("base64"),
       },
-      body: "grant_type=client_credentials",
+      body: new URLSearchParams({
+        grant_type: "refresh_token",
+        refresh_token: refresh,
+      }).toString(),
     });
     if (!tokenRes.ok) {
       throw new Error(`Spotify token request failed: ${tokenRes.status}`);
@@ -101,8 +120,7 @@ function createHandler({ ssm, fetchFn, now }) {
     const { access_token: token } = await tokenRes.json();
     if (!token) throw new Error("Spotify token response had no access_token");
 
-    let url =
-      "https://api.spotify.com/v1/users/charlie_bushman/playlists?limit=50";
+    let url = "https://api.spotify.com/v1/me/playlists?limit=50";
     const playlists = [];
     while (url) {
       const res = await fetchFn(url, {

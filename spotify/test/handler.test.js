@@ -24,6 +24,7 @@ function makeDeps({ playlists, tokenOk = true, ssmParams } = {}) {
           ssmParams ?? [
             { Name: "/ctbus-site/spotify/client_id", Value: "id" },
             { Name: "/ctbus-site/spotify/client_secret", Value: "secret" },
+            { Name: "/ctbus-site/spotify/refresh_token", Value: "refresh" },
           ]
         );
       },
@@ -43,8 +44,11 @@ function makeDeps({ playlists, tokenOk = true, ssmParams } = {}) {
   return deps;
 }
 
-const pl = (name) => ({
+const pl = (name, extra = {}) => ({
   name,
+  owner: { id: "charlie_bushman" },
+  public: true,
+  ...extra,
   external_urls: { spotify: `https://open.spotify.com/${name}` },
   images: [{}, {}, { url: "img" }],
 });
@@ -80,6 +84,37 @@ test("filters and sorts monthly playlists, newest first", async () => {
     ["Mar '25", "Dec '24", "Jan '24"]
   );
   assert.match(res.headers["Cache-Control"], /max-age=300/);
+});
+
+test("accepts apostrophe variants and ignores private or foreign playlists", async () => {
+  const d = makeDeps({
+    playlists: [
+      pl("Nov ’25"),
+      pl("Dec ‘26"),
+      pl("Oct '26", { public: false }),
+      pl("Sep '26", { owner: { id: "someone_else" } }),
+      pl("Foo '26"),
+    ],
+  });
+  const res = await createHandler(d)({ headers: {} });
+  assert.deepEqual(
+    JSON.parse(res.body).map((p) => p.name),
+    ["Dec '26", "Nov '25"]
+  );
+});
+
+test("uses the refresh token grant and the /me/playlists endpoint", async () => {
+  const bodies = [];
+  const d = makeDeps({ playlists: [pl("Jan '24")] });
+  const inner = d.fetchFn;
+  d.fetchFn = async (url, init) => {
+    bodies.push([url, init?.body]);
+    return inner(url, init);
+  };
+  await createHandler(d)({});
+  assert.match(bodies[0][1], /grant_type=refresh_token/);
+  assert.match(bodies[0][1], /refresh_token=refresh/);
+  assert.match(bodies[1][0], /\/v1\/me\/playlists/);
 });
 
 test("caches the result and the credentials", async () => {
