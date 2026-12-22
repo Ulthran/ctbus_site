@@ -5,7 +5,7 @@
 set -uo pipefail
 
 # Bot-hostile sites that answer 403/999 to non-browsers, plus URL templates.
-IGNORE='linkedin\.com|marbleheadschools\.org|chess\.com|projecteuler\.net|twitter\.com|x\.com|\$\{|\{\{|example\.com|localhost|w3\.org|schema\.org|12345abcde'
+IGNORE='linkedin\.com|marbleheadschools\.org|hpe\.com|chess\.com|projecteuler\.net|twitter\.com|x\.com|\$\{|\{\{|example\.com|localhost|w3\.org|schema\.org|12345abcde'
 
 # Known-broken links tracked elsewhere; delete each entry when it is fixed.
 #   jupyter.charliebushman.com  -> #268 (site not deployed)
