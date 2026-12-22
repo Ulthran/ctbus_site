@@ -1,0 +1,64 @@
+name: ci-gate
+
+# One stable required check for the master ruleset (#275).
+#
+# The per-service workflows are path-filtered, so a docs-only PR never starts
+# them and a "required" lint check would stay pending forever. This workflow runs
+# on every PR, waits for whichever lint/check jobs the other workflows did start
+# for the same commit, and fails if any of them failed.
+#
+# Ignored on purpose: `deploy` (push only) and `preview` (waits on the manual
+# `preview` environment approval, which can take hours).
+
+on:
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: ci-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  ci-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      checks: read
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: Wait for the other CI jobs on this commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Give the path-filtered workflows time to register their jobs.
+          sleep 60
+          stable=0
+          for _ in $(seq 1 90); do
+            runs=$(gh api --paginate "repos/$REPO/commits/$SHA/check-runs?per_page=100" \
+              --jq '.check_runs[] | select(.name != "ci-gate" and .name != "deploy" and .name != "preview") | [.name, .status, (.conclusion // "")] | @tsv')
+            failed=$(printf '%s\n' "$runs" | awk -F'\t' '$2=="completed" && $3!="success" && $3!="skipped" && $3!="neutral" && $1!=""')
+            pending=$(printf '%s\n' "$runs" | awk -F'\t' '$1!="" && $2!="completed"')
+            if [ -n "$failed" ]; then
+              echo "Failing checks:"; printf '%s\n' "$failed"
+              exit 1
+            fi
+            if [ -z "$pending" ]; then
+              stable=$((stable + 1))
+              # Two quiet polls in a row, so a workflow that starts late is not missed.
+              if [ "$stable" -ge 2 ]; then
+                echo "All CI checks passed:"; printf '%s\n' "$runs"
+                exit 0
+              fi
+            else
+              stable=0
+              echo "Waiting for:"; printf '%s\n' "$pending"
+            fi
+            sleep 20
+          done
+          echo "Timed out waiting for CI checks" >&2
+          exit 1
