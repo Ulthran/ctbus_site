@@ -62,6 +62,7 @@ const info = projects["ctbus-health"];
             <a
               href="https://github.com/Ulthran/ctbus_health"
               target="_blank"
+              rel="noopener noreferrer"
               title="GitHub Repo"
             >
               <v-btn variant="text" icon>
@@ -73,6 +74,7 @@ const info = projects["ctbus-health"];
             <a
               href="https://food.charliebushman.com"
               target="_blank"
+              rel="noopener noreferrer"
               title="Website"
             >
               <v-btn variant="text" icon>

@@ -95,19 +95,25 @@ locals {
     )
   }
   mime_types = {
-    html = "text/html"
-    js   = "application/javascript"
-    css  = "text/css"
-    vue  = "text/plain"
-    json = "application/json"
-    png  = "image/png"
-    gif  = "image/gif"
-    ico  = "image/x-icon"
-    pdf  = "application/pdf"
-    pptx = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
-    txt  = "text/plain"
-    dtd  = "application/xml-dtd"
-    nb   = "text/plain"
+    html  = "text/html"
+    js    = "application/javascript"
+    css   = "text/css"
+    vue   = "text/plain"
+    json  = "application/json"
+    png   = "image/png"
+    gif   = "image/gif"
+    ico   = "image/x-icon"
+    pdf   = "application/pdf"
+    pptx  = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+    txt   = "text/plain"
+    dtd   = "application/xml-dtd"
+    nb    = "text/plain"
+    xml   = "application/xml"
+    svg   = "image/svg+xml"
+    webp  = "image/webp"
+    jpg   = "image/jpeg"
+    jpeg  = "image/jpeg"
+    woff2 = "font/woff2"
   }
   aliases = distinct(concat([local.hostname], var.additional_aliases, local.env_aliases))
 }
@@ -174,45 +180,20 @@ resource "aws_s3_bucket_policy" "allow_cloudfront" {
 
 resource "aws_cloudfront_function" "spa_rewrite" {
   name    = "${local.bucket_name}-spa-rewrite"
-  runtime = "cloudfront-js-1.0"
+  runtime = "cloudfront-js-2.0"
   publish = true
   code    = file("${path.module}/spa-redirect.js")
 }
 
-resource "aws_cloudfront_response_headers_policy" "security_headers" {
-  name = "${local.bucket_name}-security-headers"
+module "security_headers" {
+  source                  = "../../modules/security-headers"
+  name                    = "${local.bucket_name}-security-headers"
+  content_security_policy = "default-src 'self'; script-src 'self' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.plot.ly; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; font-src 'self' data: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src 'self' data: https:; connect-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://*.charliebushman.com https://*.execute-api.us-east-1.amazonaws.com https://*.lambda-url.us-east-1.on.aws; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+}
 
-  security_headers_config {
-    strict_transport_security {
-      access_control_max_age_sec = 31536000
-      include_subdomains         = true
-      preload                    = true
-      override                   = true
-    }
-    content_type_options {
-      override = true
-    }
-    frame_options {
-      frame_option = "DENY"
-      override     = true
-    }
-    referrer_policy {
-      referrer_policy = "strict-origin-when-cross-origin"
-      override        = true
-    }
-    content_security_policy {
-      content_security_policy = "default-src 'self'; script-src 'self' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.plot.ly; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; font-src 'self' data: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src 'self' data: https:; connect-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://*.charliebushman.com https://*.execute-api.us-east-1.amazonaws.com https://*.lambda-url.us-east-1.on.aws; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
-      override                = true
-    }
-  }
-
-  custom_headers_config {
-    items {
-      header   = "Permissions-Policy"
-      value    = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
-      override = true
-    }
-  }
+moved {
+  from = aws_cloudfront_response_headers_policy.security_headers
+  to   = module.security_headers.aws_cloudfront_response_headers_policy.this
 }
 
 resource "aws_cloudfront_distribution" "this" {
@@ -234,7 +215,7 @@ resource "aws_cloudfront_distribution" "this" {
     viewer_protocol_policy     = "redirect-to-https"
     allowed_methods            = ["GET", "HEAD", "OPTIONS"]
     cached_methods             = ["GET", "HEAD", "OPTIONS"]
-    response_headers_policy_id = aws_cloudfront_response_headers_policy.security_headers.id
+    response_headers_policy_id = module.security_headers.id
 
     function_association {
       event_type   = "viewer-request"

@@ -47,6 +47,18 @@ jobs:
           done
           exit $fail
 
+      - name: Check the monthly playlists endpoint still works
+        # A 502 or empty list means the Spotify refresh token was revoked or expired:
+        # re-run spotify/scripts/authorize.py (see spotify/README.md).
+        run: |
+          url=$(curl -s --max-time 20 https://charliebushman.com/src/views/Music.vue \
+            | grep -oE 'https://[a-z0-9]+\.lambda-url\.[a-z0-9-]+\.on\.aws/?' | head -1)
+          [ -n "$url" ] || { echo "Could not find the playlists URL"; exit 1; }
+          code=$(curl -s -o body.json -w '%{http_code}' --max-time 30 -H 'Origin: https://charliebushman.com' "$url")
+          echo "playlists endpoint: $code"
+          [ "$code" = "200" ] || exit 1
+          jq -e 'type == "array" and length > 0' body.json >/dev/null
+
       - name: Check TLS certificate expiry (warn under 21 days)
         run: |
           fail=0

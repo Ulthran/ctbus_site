@@ -416,6 +416,7 @@ const zapYaml = `zap-deployment:
       <a
         href="https://docs.codacy.com/v3.4/getting-started/getting-started-with-codacy/"
         target="_blank"
+        rel="noopener noreferrer"
         >Codacy Docs</a
       >).</Paragraph
     >
@@ -446,6 +447,7 @@ const zapYaml = `zap-deployment:
       <a
         href="https://github.com/aws-actions/configure-aws-credentials"
         target="_blank"
+        rel="noopener noreferrer"
         >Configure AWS Credentials</a
       >
       action. My first thought was that I'd be able to just plop credentials for
@@ -457,6 +459,7 @@ const zapYaml = `zap-deployment:
       <a
         href="https://docs.github.com/en/actions/deployment/security-hardening-your-deployments/configuring-openid-connect-in-amazon-web-services#adding-the-identity-provider-to-aws"
         target="_blank"
+        rel="noopener noreferrer"
         >Configuring OpenID Connect in Amazon Web Services</a
       >. The only setup left to do in AWS then is to create a Policy for the
       Role that will give zappa the necessary permissions to do its work. I
@@ -484,6 +487,7 @@ const zapYaml = `zap-deployment:
       <a
         href="https://www.browserstack.com/guide/how-to-perform-website-qa-testing"
         target="_blank"
+        rel="noopener noreferrer"
         >How to Perform Website QA Testing</a
       >
       is pretty helpful in creating a mental framework for this, but probably
@@ -540,7 +544,10 @@ const zapYaml = `zap-deployment:
       I don't really have any on the site right now, mostly just readable
       content). So it's time to move on to the next type of website testing:
       accessibility testing. Fortunately, there is a prebuilt
-      <a href="https://github.com/a11ywatch/github-actions" target="_blank"
+      <a
+        href="https://github.com/a11ywatch/github-actions"
+        target="_blank"
+        rel="noopener noreferrer"
         >GHA from A11ywatch</a
       >
       that has all the features one could ask for and more that one didn't think
@@ -561,7 +568,10 @@ const zapYaml = `zap-deployment:
       security of a website that neither stores nor accepts user data (for now)
       and is open source. Regardless, a super, prebuilt GHA comes to my rescue
       again in the form of the
-      <a href="https://github.com/zaproxy/action-baseline" target="_blank"
+      <a
+        href="https://github.com/zaproxy/action-baseline"
+        target="_blank"
+        rel="noopener noreferrer"
         >ZAP Scan Action</a
       >. Super easy to implement and provides a very helpful report at the end
       with all its findings.</Paragraph

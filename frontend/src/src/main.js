@@ -37,6 +37,19 @@ window.dataPath = `${basePath}/data`;
 
   const router = VueRouter.createRouter({
     history: VueRouter.createWebHistory(),
+    scrollBehavior(to, from, saved) {
+      if (saved) return saved;
+      if (to.hash) {
+        // Views load lazily, so give the target a moment to render before scrolling.
+        return new Promise((resolve) =>
+          setTimeout(
+            () => resolve({ el: to.hash, top: 16, behavior: "smooth" }),
+            300
+          )
+        );
+      }
+      return { top: 0 };
+    },
     routes: [
       {
         path: "/",
@@ -216,6 +229,15 @@ window.dataPath = `${basePath}/data`;
         meta: { title: "Jupyter - Charlie Bushman" },
       },
       {
+        path: "/session",
+        component: () =>
+          window["vue3-sfc-loader"].loadModule(
+            `${window.viewsPath}/SessionInfo.vue`,
+            options
+          ),
+        meta: { title: "Session Data - Charlie Bushman" },
+      },
+      {
         path: "/:pathMatch(.*)*",
         component: () =>
           window["vue3-sfc-loader"].loadModule(
@@ -264,7 +286,7 @@ window.dataPath = `${basePath}/data`;
       if (project) {
         ogTitle = `${project.title} - Charlie Bushman`;
         ogDescription = project.subtitle;
-        ogImage = `ASSETS_BASE_URL/images/projects/${project.image}`;
+        ogImage = `ASSETS_BASE_URL/images/${project.image}`;
       }
     }
 
@@ -287,6 +309,32 @@ window.dataPath = `${basePath}/data`;
   });
 
   const vuetify = Vuetify.createVuetify({
+    // Vuetify's built-in controls (nav icon, alerts, expanders, ...) default to Material Design Icons,
+    // which this site does not load; map them to Font Awesome, which it does.
+    icons: {
+      aliases: {
+        menu: "fas fa-bars",
+        close: "fas fa-xmark",
+        cancel: "fas fa-circle-xmark",
+        delete: "fas fa-circle-xmark",
+        clear: "fas fa-circle-xmark",
+        success: "fas fa-circle-check",
+        info: "fas fa-circle-info",
+        warning: "fas fa-triangle-exclamation",
+        error: "fas fa-circle-exclamation",
+        prev: "fas fa-chevron-left",
+        next: "fas fa-chevron-right",
+        first: "fas fa-angles-left",
+        last: "fas fa-angles-right",
+        expand: "fas fa-chevron-down",
+        collapse: "fas fa-chevron-up",
+        dropdown: "fas fa-caret-down",
+        subgroup: "fas fa-caret-down",
+        complete: "fas fa-check",
+        sortAsc: "fas fa-arrow-up",
+        sortDesc: "fas fa-arrow-down",
+      },
+    },
     /*theme: {
         defaultTheme: 'dark',
         themes: {

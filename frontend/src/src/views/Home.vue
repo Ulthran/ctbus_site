@@ -57,43 +57,32 @@ const buttons = [
   >
     <v-row justify="center" class="mt-4">
       <v-col cols="auto">
-        <a
-          href="https://chatgpt.com/g/g-68e582faeb6881918b14807235ee429a-charlie-bushman-s-resume"
-          target="_blank"
-          rel="noopener noreferrer"
+        <v-btn
+          to="/resume"
+          color="green-darken-2"
+          variant="elevated"
+          aria-label="View Charlie Bushman's resume"
+          >View Resume</v-btn
         >
-          <v-btn
-            color="green-darken-2"
-            variant="elevated"
-            aria-label="Chat with Charlie's Resume"
-            >Chat with Resume</v-btn
-          >
-        </a>
       </v-col>
       <v-col cols="auto">
-        <router-link to="/resume">
-          <v-btn
-            color="green-darken-2"
-            variant="elevated"
-            aria-label="View Charlie Bushman's resume"
-            >View Resume</v-btn
-          >
-        </router-link>
-      </v-col>
-      <v-col cols="auto">
-        <router-link to="/about">
-          <v-btn
-            color="green-darken-2"
-            variant="elevated"
-            aria-label="View Charlie Bushman's timeline"
-            >About Me</v-btn
-          >
-        </router-link>
+        <v-btn
+          to="/about"
+          color="green-darken-2"
+          variant="elevated"
+          aria-label="View Charlie Bushman's timeline"
+          >About Me</v-btn
+        >
       </v-col>
     </v-row>
     <v-row justify="space-evenly" class="my-4">
       <v-col cols="auto" v-for="cert in certs" :key="cert.href">
-        <a :href="cert.href" target="_blank" rel="noopener noreferrer">
+        <a
+          :href="cert.href"
+          target="_blank"
+          rel="noopener noreferrer"
+          :aria-label="`${cert.alt} (opens in a new tab)`"
+        >
           <v-img
             :src="cert.src"
             :alt="cert.alt"
@@ -111,20 +100,17 @@ const buttons = [
   <v-container class="text-center">
     <v-row justify="center">
       <v-col cols="auto" v-for="btn in buttons" :key="btn.to">
-        <router-link :to="btn.to">
-          <v-btn color="green-darken-2" class="ma-2" variant="elevated">
-            {{ btn.label }}
-            <span class="ms-2">
-              <component
-                v-if="btn.component"
-                :is="btn.component"
-                :size="16"
-                :mode="light"
-              />
-              <i v-else :class="btn.icon"></i>
-            </span>
-          </v-btn>
-        </router-link>
+        <v-btn
+          :to="btn.to"
+          color="green-darken-2"
+          class="ma-2"
+          variant="elevated"
+        >
+          {{ btn.label }}
+          <span class="ms-2">
+            <i :class="btn.icon" aria-hidden="true"></i>
+          </span>
+        </v-btn>
       </v-col>
     </v-row>
   </v-container>

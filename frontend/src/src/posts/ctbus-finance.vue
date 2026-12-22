@@ -151,7 +151,11 @@ const queryPy = `
     >
     <Paragraph
       >The GitHub repository can be found
-      <a href="https://github.com/Ulthran/ctbus_finance" target="_blank">here</a
+      <a
+        href="https://github.com/Ulthran/ctbus_finance"
+        target="_blank"
+        rel="noopener noreferrer"
+        >here</a
       >.</Paragraph
     >
     <Paragraph

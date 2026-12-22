@@ -75,8 +75,10 @@ async function load() {
   return config;
 }
 
+const footer =
+  '<p style="font-size:14px;margin-top:3rem"><a href="https://charliebushman.com/privacy">Privacy Policy</a> &middot; <a href="https://charliebushman.com/terms-of-service">Terms of Service</a></p>';
 const document = (title, body) =>
-  `<!doctype html><meta charset=utf-8><title>${title}</title><body style="font:16px system-ui;max-width:32rem;margin:4rem auto">${body}`;
+  `<!doctype html><meta charset=utf-8><title>${title}</title><body style="font:16px system-ui;max-width:32rem;margin:4rem auto">${body}${footer}`;
 // msg is HTML: escape anything that came from outside before putting it in.
 const page = (status, title, msg, cookies = []) =>
   html(status, document(title, `<h1>${title}</h1><p>${msg}</p>`), cookies);

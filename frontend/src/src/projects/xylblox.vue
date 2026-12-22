@@ -36,20 +36,14 @@ const info = projects["xylblox"];
       <v-card-text>
         <v-row>
           <v-col cols="auto">
-            <a href="https://xylblox.com" target="_blank" title="Xylblox Site">
-              <v-btn variant="text" icon>
-                <i class="fas fa-globe"></i>
-              </v-btn>
-            </a>
-          </v-col>
-          <v-col cols="auto">
             <a
-              href="https://github.com/Ulthran/minecraft_for_all"
+              href="https://xylblox.com"
               target="_blank"
-              title="GitHub Repo"
+              rel="noopener noreferrer"
+              title="Xylblox Site"
             >
               <v-btn variant="text" icon>
-                <i class="fab fa-github"></i>
+                <i class="fas fa-globe"></i>
               </v-btn>
             </a>
           </v-col>

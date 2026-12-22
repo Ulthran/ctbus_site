@@ -29,9 +29,11 @@ const promptJson = `
   <v-container class="py-4 blog-content">
     <Paragraph
       >I recently moved some things around on my site to have this Blog separate
-      from the <a href="" target="_blank">Projects</a> page. And as part of this
-      move, I wanted to make the Blog look nice by having a little thumbnail art
-      for each post, so I set to work in the AWS Bedrock Playground.</Paragraph
+      from the
+      <a href="" target="_blank" rel="noopener noreferrer">Projects</a> page.
+      And as part of this move, I wanted to make the Blog look nice by having a
+      little thumbnail art for each post, so I set to work in the AWS Bedrock
+      Playground.</Paragraph
     >
     <Paragraph
       >I had some rough idea of what I wanted the general style of the designs

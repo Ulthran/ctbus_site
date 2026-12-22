@@ -15,14 +15,14 @@ import SimplePage from "../components/SimplePage.vue";
         on subdomains of charliebushman.com that use "Sign in with Google".
       </p>
 
-      <h3 class="mt-4">What is collected</h3>
+      <h2 class="text-h6 font-weight-bold mt-4">What is collected</h2>
       <p>
         When you sign in with Google, the sign-in service receives your email
         address and whether Google has verified it. It does not request or
         receive your name, contacts, files, or any other Google data.
       </p>
 
-      <h3 class="mt-4">How it is used</h3>
+      <h2 class="text-h6 font-weight-bold mt-4">How it is used</h2>
       <p>
         Your email address is used only to check whether you have been given
         access to a particular app. A list of invited email addresses is stored
@@ -30,20 +30,20 @@ import SimplePage from "../components/SimplePage.vue";
         path) are kept in AWS for up to 90 days for security and debugging.
       </p>
 
-      <h3 class="mt-4">Cookies</h3>
+      <h2 class="text-h6 font-weight-bold mt-4">Cookies</h2>
       <p>
         Signing in sets cookies that keep you signed in: one for the sign-in
         service (up to 14 days) and one per app you open (up to 8 hours). They
         are used only for authentication, not for tracking or advertising.
       </p>
 
-      <h3 class="mt-4">Sharing</h3>
+      <h2 class="text-h6 font-weight-bold mt-4">Sharing</h2>
       <p>
         Your information is not sold or shared with anyone. It is processed by
         Google (to sign you in) and AWS (to host the service).
       </p>
 
-      <h3 class="mt-4">Your choices</h3>
+      <h2 class="text-h6 font-weight-bold mt-4">Your choices</h2>
       <p>
         You can sign out at any time, and you can ask to be removed from the
         access list or have your information deleted by emailing

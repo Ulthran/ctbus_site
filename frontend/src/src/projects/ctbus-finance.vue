@@ -48,6 +48,7 @@ const info = projects["ctbus-finance"];
             <a
               href="https://github.com/Ulthran/ctbus_finance"
               target="_blank"
+              rel="noopener noreferrer"
               title="GitHub Repo"
             >
               <v-btn variant="text" icon>
