@@ -6,20 +6,30 @@ Personal portfolio site for Charlie Bushman (charliebushman.com). Monorepo of mi
 
 ```
 ctbus_site/
-├── frontend/           # Main Vue.js SPA (served via S3/CloudFront)
+├── frontend/           # Main Vue.js SPA (S3/CloudFront), compiled in the browser by vue3-sfc-loader
 │   ├── src/src/
 │   │   ├── main.js         # Router definitions (add new routes here)
-│   │   ├── App.vue          # Top-level layout, nav links, social icons
-│   │   ├── views/           # One file per page/route
-│   │   └── components/      # Shared components (Hero, Timeline, etc.)
-│   └── terraform/           # AWS infra for frontend
-├── games/              # Separate React games SPA (S3/CloudFront)
+│   │   ├── App.vue         # Top-level layout, nav links, social icons, footer
+│   │   ├── views/          # One file per page/route
+│   │   ├── components/     # Shared components (Hero, Timeline, etc.)
+│   │   ├── data/           # posts.js and projects.js (metadata for /blog and /projects)
+│   │   ├── posts/          # One .vue per blog post
+│   │   └── projects/       # One .vue per project page
+│   ├── terraform/          # AWS infra (workspaces: main = production, dev = preview)
+│   └── test/               # node --test: SPA route rewrite, sitemap
+├── games/              # React games SPA (S3/CloudFront)
 ├── assets/             # Static files (images, PDFs, certs) with own terraform
-├── spotify/            # Spotify Lambda integration
-├── jupyter/            # Jupyter notebooks
-├── maintenance/        # Maintenance scripts
-└── .github/workflows/  # CI per service area (frontend, assets, spotify, etc.)
+├── jupyter/            # JupyterLite site
+├── auth/               # Google sign-in service + CloudFront gate (applied by hand, see auth/README.md)
+├── spotify/            # Lambda behind /music (credentials in SSM)
+├── notion/             # Lambda automating a Notion task list
+├── maintenance/        # Standby maintenance page (Lambda URL)
+├── modules/            # Shared Terraform modules (security-headers)
+├── ci/iam/             # Policies of the GitHub Actions deploy role (applied by hand)
+└── .github/workflows/  # CI per service area, plus ci-gate
 ```
+
+Placeholders `ASSETS_BASE_URL`, `SPOTIFY_PLAYLISTS_URL` and `ENV_NAME` in frontend files are filled in by Terraform at deploy time (and by `dev_server.py` locally).
 
 ## Frontend
 
@@ -33,11 +43,17 @@ ctbus_site/
 | `PCMP.vue` | `/pcmp` | Previous job (Penn-CHOP Microbiome Program) |
 | `PastWork.vue` | `/past-work` | Internships and older roles |
 | `Resume.vue` | `/resume` | Resume viewer/download |
-| `ProjectsList.vue` | `/projects` | Personal projects list |
+| `ProjectsList.vue`, `ProjectDetail.vue` | `/projects`, `/projects/:slug` | Personal projects (data in `data/projects.js`) |
+| `BlogList.vue`, `BlogPost.vue` | `/blog`, `/blog/:slug` | Blog (data in `data/posts.js`; `published: false` hides a post on the main site) |
 | `Certifications.vue` | `/certifications` | AWS and other certs |
 | `Education.vue` | `/education` | Carleton College, Marblehead HS |
+| `Music.vue` | `/music` | Monthly playlists (from the spotify Lambda) |
+| `Sports.vue`, `FavoriteNumber.vue`, `Jupyter.vue` | `/sports`, `/favorite-number`, `/jupyter` | Misc pages (`/jupyter` redirects to the Jupyter site) |
+| `Privacy.vue`, `TermsOfService.vue` | `/privacy`, `/terms-of-service` | Legal pages (linked from the footer) |
+| `SessionInfo.vue` | `/session` | View/delete data the site keeps in `localStorage` |
+| `NotFound.vue` | anything else | Client-side not-found page |
 
-**Adding a new page:** create the `.vue` file in `views/`, add a route object in `main.js`, and add a nav button in `Home.vue` if appropriate.
+**Adding a new page:** create the `.vue` file in `views/`, add a route object in `main.js`, add its first path segment to `SPA_ROUTES` in `frontend/terraform/spa-redirect.js` (unknown paths get a real 404; `frontend/test` fails if you forget), regenerate the sitemap with `node frontend/scripts/gen-sitemap.js`, and add a nav button in `Home.vue` if appropriate.
 
 ## Development Workflow
 
@@ -70,17 +86,20 @@ Use `/watch-ci` after pushing to monitor GitHub Actions results.
 
 ## CI / GitHub Actions
 
-Workflows run per service area on push/PR to `master`/`dev`:
+Workflows run per service area on push/PR to `master` (they are path-filtered; `main`/`dev` are also listed in some triggers for the old branch names). Pushes to `master` deploy through OIDC (no stored AWS keys); the `master` ruleset requires a PR and the `ci-gate` check. See `ci/iam/README.md` before adding a service: the deploy role names its resources.
 
 | Workflow | Triggers on changes to | Checks |
 |----------|------------------------|--------|
-| `frontend.yml` | `frontend/` | Prettier, Terraform fmt/validate, HTML tidy |
-| `assets.yml` | `assets/` | Terraform fmt/validate |
-| `maintenance.yml` | `maintenance/` | Prettier, Terraform fmt/validate |
-| `spotify.yml` | `spotify/` | Prettier, Terraform fmt/validate |
-| `jupyter.yml` | `jupyter/` | Terraform fmt/validate |
+| `frontend.yml` | `frontend/`, `modules/` | Unit tests, Prettier, Terraform fmt/validate, HTML tidy; deploys `main`; PR preview to `dev` needs approval of the `preview` environment |
+| `assets.yml` | `assets/`, `modules/` | Terraform fmt/validate; deploy |
+| `games.yml` | `games/`, `modules/` | Prettier, Terraform fmt/validate; deploy |
+| `jupyter.yml` | `jupyter/`, `modules/` | Terraform fmt/validate; build and deploy the site |
+| `auth.yml` | `auth/` | Unit tests, Prettier, Terraform fmt/validate. **No deploy**: apply by hand |
+| `spotify.yml` | `spotify/` | Unit tests, Prettier, Terraform fmt/validate; deploy |
+| `notion.yml` | `notion/` | Terraform fmt/validate, Python checks; deploy |
+| `maintenance.yml` | `maintenance/` | Prettier, Terraform fmt/validate; deploy |
+| `ci-gate.yml` | Every PR | Waits for the other lint/check jobs on the commit; the required check for `master` |
 | `health-checks.yml` | Scheduled weekly | Broken links, critical docs |
-| `ci-gate.yml` | Every PR | Waits for the other lint/check jobs on the commit; the one required check for the `master` ruleset |
 
 ## Dependencies (supply-chain policy)
 
