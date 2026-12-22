@@ -1,4 +1,5 @@
 <script setup>
+/* global Plotly -- loaded from the CDN in index.html */
 import BlogHero from "../components/BlogHero.vue";
 import Paragraph from "../components/Paragraph.vue";
 import SectionTitle from "../components/SectionTitle.vue";

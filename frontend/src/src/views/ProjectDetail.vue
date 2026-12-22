@@ -2,9 +2,13 @@
 import { useRoute } from "vue-router";
 import { ref, watch } from "vue";
 
+// Every project is its own lazy chunk; an unknown slug has no entry and shows the not-found state.
+const modules = import.meta.glob("../projects/*.vue");
+
 const loading = ref(true);
 const notFound = ref(false);
 
+// eslint-disable-next-line react-hooks/rules-of-hooks -- vue-router composable, not a React hook
 const route = useRoute();
 const component = ref(null);
 
@@ -14,10 +18,9 @@ async function loadComponent() {
   component.value = null;
   const name = route.params.slug;
   try {
-    component.value = await window["vue3-sfc-loader"].loadModule(
-      `${window.projectsPath}/${name}.vue`,
-      window.loaderOptions
-    );
+    component.value =
+      (await (modules[`../projects/${name}.vue`]?.() ?? Promise.resolve(null)))
+        ?.default ?? null;
     if (!component.value) {
       notFound.value = true;
     }

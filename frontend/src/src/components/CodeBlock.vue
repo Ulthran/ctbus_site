@@ -84,7 +84,7 @@ onMounted(async () => {
     el.textContent = props.code;
     await loadPrism();
     if (window.Prism) {
-      Prism.highlightElement(el);
+      window.Prism.highlightElement(el);
     }
   }
 });

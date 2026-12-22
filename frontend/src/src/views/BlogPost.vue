@@ -2,11 +2,15 @@
 import { useRoute } from "vue-router";
 import { ref, watch } from "vue";
 
-// Terraform and dev_server.py substitute the quoted placeholder with the environment name.
-const env = "ENV_NAME";
+// Every post is its own lazy chunk; an unknown slug has no entry and shows the not-found state.
+const modules = import.meta.glob("../posts/*.vue");
+
+// /config.js (written by Terraform, or the dev default) sets the environment at runtime.
+const env = window.__SITE__?.env;
 const loading = ref(true);
 const notFound = ref(false);
 
+// eslint-disable-next-line react-hooks/rules-of-hooks -- vue-router composable, not a React hook
 const route = useRoute();
 const component = ref(null);
 
@@ -16,17 +20,16 @@ async function loadComponent() {
   component.value = null;
   const name = route.params.slug;
   const post = window.posts && window.posts[name];
-  const isDraft = post && post.published === false && env === "main";
+  const isDraft = post && post.published === false && env !== "dev";
   if (!post || isDraft) {
     notFound.value = true;
     loading.value = false;
     return;
   }
   try {
-    component.value = await window["vue3-sfc-loader"].loadModule(
-      `${window.postsPath}/${name}.vue`,
-      window.loaderOptions
-    );
+    component.value =
+      (await (modules[`../posts/${name}.vue`]?.() ?? Promise.resolve(null)))
+        ?.default ?? null;
     if (!component.value) {
       notFound.value = true;
     }

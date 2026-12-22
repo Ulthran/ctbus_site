@@ -3,8 +3,8 @@
 /* eslint-disable @shopify/prefer-module-scope-constants, security/detect-non-literal-fs-filename --
    build script: paths are fixed relative to this file, nothing user-supplied. */
 
-// Generates src/sitemap.xml from the router and the posts/projects data.
-//   node frontend/scripts/gen-sitemap.js          rewrite src/sitemap.xml
+// Generates src/public/sitemap.xml from the router and the posts/projects data.
+//   node frontend/scripts/gen-sitemap.js          rewrite src/public/sitemap.xml
 // test/sitemap.test.js fails if the committed file is stale.
 
 const fs = require("node:fs");
@@ -56,5 +56,5 @@ function build() {
 module.exports = { build };
 
 if (require.main === module) {
-  fs.writeFileSync(path.join(root, "src/sitemap.xml"), build());
+  fs.writeFileSync(path.join(root, "src/public/sitemap.xml"), build());
 }

@@ -6,7 +6,7 @@ Personal portfolio site for Charlie Bushman (charliebushman.com). Monorepo of mi
 
 ```
 ctbus_site/
-├── frontend/           # Main Vue.js SPA (S3/CloudFront), compiled in the browser by vue3-sfc-loader
+├── frontend/           # Main Vue.js SPA (S3/CloudFront), built with Vite (`npm run build` in `frontend/`, output `frontend/dist`)
 │   ├── src/src/
 │   │   ├── main.js         # Router definitions (add new routes here)
 │   │   ├── App.vue         # Top-level layout, nav links, social icons, footer
@@ -27,7 +27,7 @@ ctbus_site/
 └── .github/workflows/  # CI per service area, plus ci-gate
 ```
 
-Placeholders `ASSETS_BASE_URL`, `SPOTIFY_PLAYLISTS_URL` and `ENV_NAME` in frontend files are filled in by Terraform at deploy time (and by `dev_server.py` locally).
+`ASSETS_BASE_URL` in frontend source is replaced at build time (see `frontend/vite.config.mjs`; Terraform asserts it matches the assets stack). The environment name and playlists URL are read at runtime from `window.__SITE__`, set by `/config.js`, which Terraform writes. Run the site locally with `cd frontend && npm ci && npm run dev` (`SPOTIFY_PLAYLISTS_URL=... npm run dev` to try the Music page). Dependencies are pinned exactly and resolved with `npm install --before=<date three weeks ago>`; keep the lockfile in sync.
 
 ## Frontend
 
@@ -51,7 +51,7 @@ Placeholders `ASSETS_BASE_URL`, `SPOTIFY_PLAYLISTS_URL` and `ENV_NAME` in fronte
 | `SessionInfo.vue` | `/session` | View/delete data the site keeps in `localStorage` |
 | `NotFound.vue` | anything else | Client-side not-found page |
 
-**Adding a new page:** create the `.vue` file in `views/`, add a route object in `main.js`, add its first path segment to `SPA_ROUTES` in `frontend/terraform/spa-redirect.js` (unknown paths get a real 404; `frontend/test` fails if you forget), regenerate the sitemap with `node frontend/scripts/gen-sitemap.js`, and add a nav button in `Home.vue` if appropriate.
+**Adding a new page:** create the `.vue` file in `views/`, add a route object in `main.js` (`component: () => import("./views/X.vue")`), add its first path segment to `SPA_ROUTES` in `frontend/terraform/spa-redirect.js` (unknown paths get a real 404; `frontend/test` fails if you forget), regenerate the sitemap with `node frontend/scripts/gen-sitemap.js`, and add a nav button in `Home.vue` if appropriate.
 
 ## Development Workflow
 
@@ -88,7 +88,7 @@ Workflows run per service area on push/PR to `master` (they are path-filtered; `
 
 | Workflow | Triggers on changes to | Checks |
 |----------|------------------------|--------|
-| `frontend.yml` | `frontend/`, `modules/` | Unit tests, Prettier, Terraform fmt/validate, HTML tidy; deploys `main`; PR preview to `dev` needs approval of the `preview` environment |
+| `frontend.yml` | `frontend/`, `modules/` | Build, unit tests, Prettier, Terraform fmt/validate, HTML tidy; deploys `main`; PR preview to `dev` needs approval of the `preview` environment |
 | `assets.yml` | `assets/`, `modules/` | Terraform fmt/validate; deploy |
 | `games.yml` | `games/`, `modules/` | Prettier, Terraform fmt/validate; deploy |
 | `jupyter.yml` | `jupyter/`, `modules/` | Terraform fmt/validate; build and deploy the site |

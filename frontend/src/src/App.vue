@@ -111,7 +111,7 @@ export default {
   name: "App",
   data() {
     return {
-      env: "ENV_NAME",
+      env: window.__SITE__?.env,
       year: new Date().getFullYear(),
       drawer: false,
       navLinks: [

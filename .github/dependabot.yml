@@ -17,7 +17,9 @@ updates:
         update-types: [minor, patch]
 
   - package-ecosystem: npm
-    directory: /
+    directories:
+      - /
+      - /frontend
     schedule:
       interval: weekly
     cooldown:

@@ -40,6 +40,12 @@ jobs:
           sudo apt-get install -y tidy
           npm install -g prettier@3.10.3
 
+      - name: Build site
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+        working-directory: frontend
+
       - name: Unit tests
         run: node --test "frontend/test/*.test.js"
 
@@ -72,6 +78,18 @@ jobs:
     steps:
       - name: Checkout Code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
+      - name: Build site
+        # Before the AWS credentials step: no install script ever runs with cloud access.
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+        working-directory: frontend
 
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
@@ -113,6 +131,18 @@ jobs:
     steps:
       - name: Checkout Code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
+      - name: Build site
+        # Before the AWS credentials step: no install script ever runs with cloud access.
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+        working-directory: frontend
 
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
