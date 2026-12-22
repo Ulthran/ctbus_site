@@ -28,7 +28,6 @@ updates:
 
   - package-ecosystem: pip
     directories:
-      - /notion/lambda
       - /jupyter
     schedule:
       interval: weekly
@@ -46,7 +45,6 @@ updates:
       - /games
       - /jupyter
       - /maintenance/terraform
-      - /notion/terraform
       - /spotify/terraform
     schedule:
       interval: weekly
