@@ -38,6 +38,9 @@ jobs:
           sudo apt-get install -y tidy
           npm install -g prettier@3.10.3
 
+      - name: Unit tests
+        run: node --test "frontend/test/*.test.js"
+
       - name: Prettier Check
         run: |
           prettier --config .prettierrc.json --check "frontend/**/*.{js,vue,css,html}"

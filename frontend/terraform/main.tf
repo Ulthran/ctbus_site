@@ -95,19 +95,25 @@ locals {
     )
   }
   mime_types = {
-    html = "text/html"
-    js   = "application/javascript"
-    css  = "text/css"
-    vue  = "text/plain"
-    json = "application/json"
-    png  = "image/png"
-    gif  = "image/gif"
-    ico  = "image/x-icon"
-    pdf  = "application/pdf"
-    pptx = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
-    txt  = "text/plain"
-    dtd  = "application/xml-dtd"
-    nb   = "text/plain"
+    html  = "text/html"
+    js    = "application/javascript"
+    css   = "text/css"
+    vue   = "text/plain"
+    json  = "application/json"
+    png   = "image/png"
+    gif   = "image/gif"
+    ico   = "image/x-icon"
+    pdf   = "application/pdf"
+    pptx  = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+    txt   = "text/plain"
+    dtd   = "application/xml-dtd"
+    nb    = "text/plain"
+    xml   = "application/xml"
+    svg   = "image/svg+xml"
+    webp  = "image/webp"
+    jpg   = "image/jpeg"
+    jpeg  = "image/jpeg"
+    woff2 = "font/woff2"
   }
   aliases = distinct(concat([local.hostname], var.additional_aliases, local.env_aliases))
 }
