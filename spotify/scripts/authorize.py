@@ -14,7 +14,7 @@ import http.server
 import json
 import os
 import secrets
-import subprocess
+import subprocess  # nosec B404 - runs the AWS CLI with fixed arguments
 import sys
 import tempfile
 import urllib.error
@@ -28,7 +28,7 @@ ENV = {**os.environ, "AWS_PROFILE": os.environ.get("AWS_PROFILE", "ctbus-user")}
 
 
 def ssm_get():
-    out = subprocess.check_output(
+    out = subprocess.check_output(  # nosec B603 - fixed arguments, no user input
         [
             "aws",
             "ssm",
@@ -103,7 +103,9 @@ def main():
         headers={"Authorization": f"Basic {basic}"},
     )
     try:
-        token = json.load(urllib.request.urlopen(req))
+        token = json.load(
+            urllib.request.urlopen(req)
+        )  # nosec B310 - https URL built above
     except urllib.error.HTTPError as e:
         sys.exit(f"Token exchange failed: HTTP {e.code}")
 
@@ -111,7 +113,7 @@ def main():
         os.chmod(f.name, 0o600)
         f.write(token["refresh_token"])
     try:
-        subprocess.check_call(
+        subprocess.check_call(  # nosec B603 - fixed arguments, no user input
             [
                 "aws",
                 "ssm",
