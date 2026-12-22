@@ -32,24 +32,39 @@ function loadPrism() {
     theme.rel = "stylesheet";
     theme.href =
       "https://cdn.jsdelivr.net/npm/prismjs@1.30.0/themes/prism.min.css";
+    theme.integrity =
+      "sha384-rCCjoCPCsizaAAYVoz1Q0CmCTvnctK0JkfCSjx7IIxexTBg+uCKtFYycedUjMyA2";
+    theme.crossOrigin = "anonymous";
     document.head.appendChild(theme);
 
     const lineCss = document.createElement("link");
     lineCss.rel = "stylesheet";
     lineCss.href =
       "https://cdn.jsdelivr.net/npm/prismjs@1.30.0/plugins/line-numbers/prism-line-numbers.css";
+    lineCss.integrity =
+      "sha384-nYAGyXUD0+8W4CUHp4lVxTWF0+FLncHndv4QXtCFWRhXDXKfpZTh0siDQ6cgXzml";
+    lineCss.crossOrigin = "anonymous";
     document.head.appendChild(lineCss);
 
     const script = document.createElement("script");
     script.src = "https://cdn.jsdelivr.net/npm/prismjs@1.30.0/prism.min.js";
+    script.integrity =
+      "sha384-Cn/s7dpCMIb2rgIjtCYcpcv3LPJjUciybJ5G/sGMK025lFiqdJ4pRgUEgIcolGuJ";
+    script.crossOrigin = "anonymous";
     script.onload = () => {
       const auto = document.createElement("script");
       auto.src =
         "https://cdn.jsdelivr.net/npm/prismjs@1.30.0/plugins/autoloader/prism-autoloader.min.js";
+      auto.integrity =
+        "sha384-Uq05+JLko69eOiPr39ta9bh7kld5PKZoU+fF7g0EXTAriEollhZ+DrN8Q/Oi8J2Q";
+      auto.crossOrigin = "anonymous";
       auto.onload = () => {
         const line = document.createElement("script");
         line.src =
           "https://cdn.jsdelivr.net/npm/prismjs@1.30.0/plugins/line-numbers/prism-line-numbers.min.js";
+        line.integrity =
+          "sha384-6QJu8apxMmB9TiPVWzYKF5pRgKcz7snO0/QU+MrWmgBLECQjoa6erxX2VQ5t41Jd";
+        line.crossOrigin = "anonymous";
         line.onload = resolve;
         document.head.appendChild(line);
       };
