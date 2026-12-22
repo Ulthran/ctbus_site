@@ -1,5 +1,8 @@
 "use strict";
 
+/* eslint-disable @shopify/prefer-module-scope-constants, security/detect-non-literal-fs-filename --
+   build script: paths are fixed relative to this file, nothing user-supplied. */
+
 // Generates src/sitemap.xml from the router and the posts/projects data.
 //   node frontend/scripts/gen-sitemap.js          rewrite src/sitemap.xml
 // test/sitemap.test.js fails if the committed file is stale.

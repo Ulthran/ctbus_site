@@ -48,6 +48,7 @@ watch(
 </script>
 
 <template>
+  <!-- eslint-disable i18next/no-literal-string -->
   <v-container class="py-8 d-flex justify-center" v-if="loading">
     <v-progress-circular indeterminate aria-label="Loading post..." />
   </v-container>

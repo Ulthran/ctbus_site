@@ -27,6 +27,7 @@ onMounted(fetchMonthlyPlaylists);
 </script>
 
 <template>
+  <!-- eslint-disable i18next/no-literal-string -->
   <Hero
     title="Music"
     subtitle="Music sounds good. I listen to it a lot and sometimes try to make it. Top 0.05% of Jacob Collier listeners on Spotify for 4 years running. I play piano. I've also made playlists of my new music finds every month since January 2022, follow my Spotify to listen."

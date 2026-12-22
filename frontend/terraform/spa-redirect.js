@@ -3,6 +3,7 @@
 // CloudFront answers with a real 404 (/404.html) instead of a soft-404 (HTTP 200).
 // Keep SPA_ROUTES in sync with the first path segment of every route in src/src/main.js
 // (test/spa-redirect.test.js fails if they drift).
+// eslint-disable-next-line @shopify/prefer-module-scope-constants -- CloudFront Functions need var
 var SPA_ROUTES = [
   "about",
   "blog",
