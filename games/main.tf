@@ -110,13 +110,39 @@ resource "aws_cloudfront_origin_access_identity" "this" {
   comment = "Website access"
 }
 
+# Origin Access Control replaces the legacy Origin Access Identity (#272), in three steps so there is never a gap:
+#   1. (this change) create the OAC and let the bucket policy allow both the OAI and this distribution via OAC;
+#   2. switch the distribution origin to the OAC once step 1 is deployed;
+#   3. remove the OAI and its bucket-policy statement.
+resource "aws_cloudfront_origin_access_control" "this" {
+  name                              = "${local.bucket_name}-oac"
+  origin_access_control_origin_type = "s3"
+  signing_behavior                  = "always"
+  signing_protocol                  = "sigv4"
+}
+
 data "aws_iam_policy_document" "allow_cloudfront" {
+  # Legacy OAI access (removed in the follow-up once the distribution serves through OAC).
   statement {
     actions   = ["s3:GetObject"]
     resources = ["${aws_s3_bucket.this.arn}/*"]
     principals {
       type        = "AWS"
       identifiers = [aws_cloudfront_origin_access_identity.this.iam_arn]
+    }
+  }
+
+  statement {
+    actions   = ["s3:GetObject"]
+    resources = ["${aws_s3_bucket.this.arn}/*"]
+    principals {
+      type        = "Service"
+      identifiers = ["cloudfront.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "AWS:SourceArn"
+      values   = [aws_cloudfront_distribution.this.arn]
     }
   }
 }
