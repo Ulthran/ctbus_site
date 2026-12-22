@@ -2,7 +2,8 @@
 import { useRoute } from "vue-router";
 import { ref, watch } from "vue";
 
-const ENV_NAME = "ENV_NAME";
+// Terraform and dev_server.py substitute the quoted placeholder with the environment name.
+const env = "ENV_NAME";
 const loading = ref(true);
 const notFound = ref(false);
 
@@ -15,7 +16,7 @@ async function loadComponent() {
   component.value = null;
   const name = route.params.slug;
   const post = window.posts && window.posts[name];
-  const isDraft = post && post.published === false && ENV_NAME === "main";
+  const isDraft = post && post.published === false && env === "main";
   if (!post || isDraft) {
     notFound.value = true;
     loading.value = false;
