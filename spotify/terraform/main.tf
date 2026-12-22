@@ -44,6 +44,7 @@ resource "aws_iam_role_policy" "spotify_secrets" {
       Resource = [
         "arn:aws:ssm:us-east-1:${data.aws_caller_identity.me.account_id}:parameter/ctbus-site/spotify/client_id",
         "arn:aws:ssm:us-east-1:${data.aws_caller_identity.me.account_id}:parameter/ctbus-site/spotify/client_secret",
+        "arn:aws:ssm:us-east-1:${data.aws_caller_identity.me.account_id}:parameter/ctbus-site/spotify/refresh_token",
       ]
     }]
   })
