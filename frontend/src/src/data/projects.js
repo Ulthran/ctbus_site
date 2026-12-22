@@ -36,8 +36,8 @@ export default {
   chaos: {
     title: "Fun with Chaos",
     subtitle:
-      "A serverless implementation of Jupyter notebooks with a JavaScript kernel for exploring chaotic systems.",
-    tags: ["simulation", "chaos", "javascript"],
+      "A serverless implementation of Jupyter notebooks with an in-browser Python (Pyodide) kernel for exploring chaotic systems.",
+    tags: ["simulation", "chaos", "python"],
     image: "squares_method_on_Henon_map.png",
   },
   "spotify-vis": {
