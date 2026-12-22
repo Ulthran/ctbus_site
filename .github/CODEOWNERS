@@ -1,0 +1,3 @@
+# Default owner for everything. (Review is not required by the master ruleset;
+# this just routes review requests and documents ownership.)
+* @Ulthran

@@ -80,6 +80,7 @@ Workflows run per service area on push/PR to `master`/`dev`:
 | `spotify.yml` | `spotify/` | Prettier, Terraform fmt/validate |
 | `jupyter.yml` | `jupyter/` | Terraform fmt/validate |
 | `health-checks.yml` | Scheduled weekly | Broken links, critical docs |
+| `ci-gate.yml` | Every PR | Waits for the other lint/check jobs on the commit; the one required check for the `master` ruleset |
 
 ## Dependencies (supply-chain policy)
 
