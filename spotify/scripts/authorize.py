@@ -103,9 +103,9 @@ def main():
         headers={"Authorization": f"Basic {basic}"},
     )
     try:
-        token = json.load(
-            urllib.request.urlopen(req)
-        )  # nosec B310 - https URL built above
+        # nosec B310 - the URL is a fixed https endpoint
+        resp = urllib.request.urlopen(req)  # nosec B310
+        token = json.load(resp)
     except urllib.error.HTTPError as e:
         sys.exit(f"Token exchange failed: HTTP {e.code}")
 
