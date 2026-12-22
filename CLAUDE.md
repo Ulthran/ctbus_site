@@ -22,7 +22,6 @@ ctbus_site/
 ├── jupyter/            # JupyterLite site
 ├── auth/               # Google sign-in service + CloudFront gate (applied by hand, see auth/README.md)
 ├── spotify/            # Lambda behind /music (credentials in SSM)
-├── maintenance/        # Standby maintenance page (Lambda URL)
 ├── modules/            # Shared Terraform modules (security-headers)
 ├── ci/iam/             # Policies of the GitHub Actions deploy role (applied by hand)
 └── .github/workflows/  # CI per service area, plus ci-gate
@@ -95,7 +94,6 @@ Workflows run per service area on push/PR to `master` (they are path-filtered; `
 | `jupyter.yml` | `jupyter/`, `modules/` | Terraform fmt/validate; build and deploy the site |
 | `auth.yml` | `auth/` | Unit tests, Prettier, Terraform fmt/validate. **No deploy**: apply by hand |
 | `spotify.yml` | `spotify/` | Unit tests, Prettier, Terraform fmt/validate; deploy |
-| `maintenance.yml` | `maintenance/` | Prettier, Terraform fmt/validate; deploy |
 | `ci-gate.yml` | Every PR | Waits for the other lint/check jobs on the commit; the required check for `master` |
 | `health-checks.yml` | Scheduled weekly | Broken links, critical docs |
 
