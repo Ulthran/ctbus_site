@@ -10,9 +10,10 @@ import SimplePage from "../components/SimplePage.vue";
 
       <p>
         This site is a personal project run by Charlie Bushman. The public pages
-        (charliebushman.com) collect nothing about you beyond standard web
-        server logs. This policy mainly covers the private, invitation-only apps
-        on subdomains of charliebushman.com that use "Sign in with Google".
+        (charliebushman.com) do not use cookies, analytics, or advertising, and
+        this site keeps no access logs for them. This policy mainly covers the
+        private, invitation-only apps on subdomains of charliebushman.com that
+        use "Sign in with Google".
       </p>
 
       <h2 class="text-h6 font-weight-bold mt-4">What is collected</h2>
@@ -35,6 +36,16 @@ import SimplePage from "../components/SimplePage.vue";
         Signing in sets cookies that keep you signed in: one for the sign-in
         service (up to 14 days) and one per app you open (up to 8 hours). They
         are used only for authentication, not for tracking or advertising.
+      </p>
+
+      <h2 class="text-h6 font-weight-bold mt-4">Third-party libraries</h2>
+      <p>
+        To display the public pages, your browser loads open-source libraries
+        (such as Vue, Vuetify, Font Awesome, Plotly, D3 and MathJax) from the
+        public content delivery networks jsDelivr, cdnjs, Plotly and unpkg.
+        Those services receive your IP address and browser details when your
+        browser fetches the files, as they would for any site that uses them.
+        They are governed by their own privacy policies.
       </p>
 
       <h2 class="text-h6 font-weight-bold mt-4">Sharing</h2>

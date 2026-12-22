@@ -13,6 +13,11 @@ const info = projects["spotify-vis"];
     :img="`ASSETS_BASE_URL/images/${info.image}`"
   />
   <v-container>
+    <v-alert type="info" variant="tonal" class="mb-4" border="start">
+      <strong>Archived.</strong> This project is no longer maintained, and the
+      live demo has been retired because Spotify now restricts its Web API to
+      personal, non-commercial apps. The source code is still on GitHub.
+    </v-alert>
     <v-card class="mb-4">
       <v-card-title>Overview</v-card-title>
       <v-card-text>
@@ -31,18 +36,6 @@ const info = projects["spotify-vis"];
       <v-card-title>Links</v-card-title>
       <v-card-text>
         <v-row>
-          <v-col cols="auto">
-            <a
-              href="https://0qn7o9e6pd.execute-api.us-east-1.amazonaws.com/Prod/"
-              target="_blank"
-              rel="noopener noreferrer"
-              title="Spotify Vis Site"
-            >
-              <v-btn variant="text" icon>
-                <i class="fas fa-globe"></i>
-              </v-btn>
-            </a>
-          </v-col>
           <v-col cols="auto">
             <a
               href="https://github.com/Ulthran/spotify_vis"
