@@ -388,21 +388,17 @@ async function armyPage(cid) {
     const box = $("#picks");
     if (!box) return;
     const ql = E.q.trim().toLowerCase();
-    if (!ql) {
-      box.innerHTML = "";
-      return;
-    }
     const have = new Set(E.draft.owned.map((o) => o.datasheet_id));
-    const hits = b.datasheets
-      .filter((x) => x.name.toLowerCase().includes(ql))
-      .slice(0, 25);
-    box.innerHTML =
-      hits
-        .map(
-          (x) =>
-            `<div class=pickrow><a href="javascript:edOwnedAdd('${x.id}')">+ ${esc(x.name)}</a> <span class=dim>${x.tiers.length ? "" + x.tiers.map((t) => esc(RC.tierText(t))).join(", ") : ""}${have.has(x.id) ? " · already owned" : ""}</span></div>`
-        )
-        .join("") || "<span class=dim>No match.</span>";
+    const row = (x) =>
+      `<div class=pickrow><a href="javascript:edOwnedAdd('${x.id}')">+ ${esc(x.name)}</a> <span class=dim>${x.tiers.length ? "" + x.tiers.map((t) => esc(RC.tierText(t))).join(", ") : ""}${have.has(x.id) ? " · already owned" : ""}</span></div>`;
+    const pool = ql
+      ? b.datasheets.filter((x) => x.name.toLowerCase().includes(ql))
+      : b.datasheets;
+    box.innerHTML = !pool.length
+      ? "<span class=dim>No match.</span>"
+      : ql
+        ? pool.slice(0, 25).map(row).join("")
+        : groupByRole(pool, row);
   };
   window.edOwnedAdd = (id) => {
     const x = byId[id],
@@ -768,6 +764,42 @@ async function roster(id) {
   <p class=dim>≈ = size isn't a legal squad size, so points are pro-rated. ${r.locked ? "Points and stats are as they were when this list was locked. Army and detachment rules above are the current ones." : "Points follow the Munitorum Field Manual as of the data date above (Wahapedia 11th-edition export)."}</p>`;
 }
 
+// Browse-all support for the datasheet pickers: units grouped by battlefield role
+const ROLE_ORDER = [
+  "Epic Hero",
+  "Character",
+  "Battleline",
+  "Infantry",
+  "Mounted",
+  "Walker",
+  "Vehicle",
+  "Monster",
+  "Beast",
+  "Swarm",
+  "Dedicated Transports",
+  "Transport",
+  "Artillery",
+  "Aircraft",
+  "Titanic",
+  "Fortifications",
+];
+const roleRank = (r) => {
+  const i = ROLE_ORDER.findIndex((k) => (r || "").includes(k));
+  return i < 0 ? ROLE_ORDER.length : i;
+};
+function groupByRole(pool, row) {
+  const g = {};
+  pool.forEach((x) =>
+    (g[x.role || "Other"] = g[x.role || "Other"] || []).push(x)
+  );
+  return Object.keys(g)
+    .sort((a, b) => roleRank(a) - roleRank(b) || a.localeCompare(b))
+    .map(
+      (r) =>
+        `<details class=fold open><summary>${esc(r)} <span class=dim>(${g[r].length})</span></summary>${g[r].map(row).join("")}</details>`
+    )
+    .join("");
+}
 async function listEditor(id) {
   const L = await loadList(id);
   if (!L) {
@@ -873,7 +905,7 @@ async function listEditor(id) {
       "<tr><td colspan=6 class=dim>No units yet. Add some below.</tr>"
     }</table>
     <h2>Add a unit</h2>
-    <div style="display:flex;gap:12px;align-items:center"><input id=pick style="flex:1" placeholder="Search ${esc(factions[d.faction_id])} datasheets…" value="${escA(E.q)}" oninput="EDS.list.q=this.value;edPick()" autocomplete=off>
+    <div style="display:flex;gap:12px;align-items:center"><input id=pick style="flex:1" placeholder="Search ${esc(factions[d.faction_id])} datasheets… (or browse below)" value="${escA(E.q)}" oninput="EDS.list.q=this.value;edPick()" autocomplete=off>
      ${col ? `<label style="white-space:nowrap"><input type=checkbox style="width:auto" ${E.onlyOwned ? "checked" : ""} onchange="EDS.list.onlyOwned=this.checked;edPick()"> only units in my army</label>` : ""}</div><div id=picks></div>
     <details class=fold ontoggle="edHistory('list')"><summary>Version history</summary><div id=hist></div></details>
     <p class=dim>Points are Wahapedia's; the Munitorum Field Manual is authoritative. ≈ = not a legal squad size, so points are pro-rated.</p>`;
@@ -966,18 +998,18 @@ async function listEditor(id) {
     let pool = b.datasheets;
     if (E.onlyOwned && col) pool = pool.filter((x) => owned[x.id]);
     if (ql) pool = pool.filter((x) => x.name.toLowerCase().includes(ql));
-    if (!ql && !(E.onlyOwned && col)) {
-      box.innerHTML = "<span class=dim>Type to search.</span>";
+    const row = (x) => {
+      const left = (owned[x.id] || 0) - (used[x.id] || 0);
+      return `<div class=pickrow><a href="javascript:edAdd('${x.id}')">+ ${esc(x.name)}</a> <span class=dim>${x.tiers.length ? "" + x.tiers.map((t) => esc(RC.tierText(t)) + "pts").join(", ") : ""}${col ? (owned[x.id] ? ` · ${left} of ${owned[x.id]} models left` : " · not in your army") : ""}</span></div>`;
+    };
+    if (!pool.length) {
+      box.innerHTML = "<span class=dim>No match.</span>";
       return;
     }
-    box.innerHTML =
-      pool
-        .slice(0, 40)
-        .map((x) => {
-          const left = (owned[x.id] || 0) - (used[x.id] || 0);
-          return `<div class=pickrow><a href="javascript:edAdd('${x.id}')">+ ${esc(x.name)}</a> <span class=dim>${x.tiers.length ? "" + x.tiers.map((t) => esc(RC.tierText(t)) + "pts").join(", ") : ""}${col ? (owned[x.id] ? ` · ${left} of ${owned[x.id]} models left` : " · not in your army") : ""}</span></div>`;
-        })
-        .join("") || "<span class=dim>No match.</span>";
+    // searching: a short flat list; not searching: every unit, grouped by role
+    box.innerHTML = ql
+      ? pool.slice(0, 40).map(row).join("")
+      : groupByRole(pool, row);
   };
   window.edAdd = (ds) => {
     const x = byId[ds],
