@@ -62,6 +62,9 @@ data "aws_ssm_parameter" "gate_secret" {
 }
 
 resource "aws_s3_bucket" "site" {
+  #checkov:skip=CKV_AWS_21:Rebuilt from the local data on every publish; versioning is not needed.
+  #checkov:skip=CKV2_AWS_61:The bucket only holds the current build.
+  #checkov:skip=CKV_AWS_145:SSE-S3 (AES256) is enough for a private bucket behind CloudFront; the content is not secret.
   bucket = var.bucket_name
 }
 
@@ -100,6 +103,7 @@ resource "aws_cloudfront_function" "gate" {
 }
 
 resource "aws_cloudfront_response_headers_policy" "site" {
+  #checkov:skip=CKV_AWS_259:Carried over unchanged when the stack moved into this repo; HSTS is a separate change.
   name = "wh40k-security-headers"
   security_headers_config {
     strict_transport_security {

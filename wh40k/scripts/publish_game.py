@@ -21,7 +21,7 @@ json.loads(state.read_text())  # refuse to publish a malformed tracker
 payload = api.game(gdir)
 index = api.games()
 
-def tf(name): return subprocess.check_output(["terraform", "output", "-raw", name], cwd=HERE.parent / "terraform", text=True).strip()
+def tf(name): return subprocess.check_output(["terraform", "output", "-raw", name], cwd=HERE.parent / "terraform", text=True).strip()  # nosec B603 B607 - fixed terraform arguments
 bucket, dist = tf("bucket"), tf("distribution_id")
 
 files = {"data/games.json": index, f"data/games/{gdir}.json": payload}
@@ -31,8 +31,8 @@ with tempfile.TemporaryDirectory() as td:
         f.write_text(json.dumps(obj, separators=(",", ":")))
         cmd = ["aws", "s3", "cp", str(f), f"s3://{bucket}/{key}", "--content-type", "application/json", "--only-show-errors"]
         print(("DRY " if dry else "") + " ".join(cmd[:3]), "->", key)
-        if not dry: subprocess.check_call(cmd)
+        if not dry: subprocess.check_call(cmd)  # nosec B603 - aws CLI with fixed arguments
 paths = ["/" + k for k in files]
 if dry: print("DRY invalidate", paths); sys.exit()
-print("invalidation", subprocess.check_output(["aws", "cloudfront", "create-invalidation", "--distribution-id", dist, "--paths", *paths, "--query", "Invalidation.Id", "--output", "text"], text=True).strip())
+print("invalidation", subprocess.check_output(["aws", "cloudfront", "create-invalidation", "--distribution-id", dist, "--paths", *paths, "--query", "Invalidation.Id", "--output", "text"], text=True).strip())  # nosec B603 B607 - aws CLI with fixed arguments
 r = payload["game"]["state"]; print(f"published {gdir}: round {r['round']} ({r.get('round_status')}), VP {r['vp']}, CP {r['cp']}")

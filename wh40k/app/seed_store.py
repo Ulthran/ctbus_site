@@ -22,7 +22,7 @@ def records():
         res = api._resolve(r)
         units, owned = [], Counter()
         names = {}
-        for i, u in enumerate(res["units"]):
+        for u in res["units"]:
             for c in range(u["copies"]):
                 enh = api.q("SELECT id FROM enhancements WHERE name=? ORDER BY detachment_id=? DESC", u["enhancement"], r.get("detachment_id")) if u["enhancement"] else []
                 units.append({"uid": f"u{len(units)+1}", "datasheet_id": u["datasheet_id"], "name": u["name"], "models": u["models"],

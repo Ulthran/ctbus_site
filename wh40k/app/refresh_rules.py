@@ -15,7 +15,7 @@ from pathlib import Path
 import paths
 H = Path(__file__).resolve().parent
 D = paths.DATA
-py = lambda *a: subprocess.run([sys.executable, "-I", str(H / a[0]), *a[1:]]).returncode
+py = lambda *a: subprocess.run([sys.executable, "-I", str(H / a[0]), *a[1:]]).returncode  # nosec B603 - runs this repo's own scripts
 force = "--force" in sys.argv
 before = (D / "current" / "Last_update.csv").read_bytes() if (D / "current" / "Last_update.csv").exists() else b""
 if py("fetch.py", *(["--force"] if force else [])): sys.exit("fetch.py failed")
@@ -28,5 +28,5 @@ else:
     if py("kb_fetch.py"): sys.exit("kb_fetch.py failed")   # only fetches pages we do not have yet
 if py("kb_build.py"): sys.exit("kb_build.py failed: rules NOT updated (see messages above)")
 if "--publish" in sys.argv:
-    sys.exit(subprocess.run([str(H.parent / "scripts" / "publish.sh"), "--mine"]).returncode)
+    sys.exit(subprocess.run([str(H.parent / "scripts" / "publish.sh"), "--mine"]).returncode)  # nosec B603 - runs this repo's own script
 print("Rules rebuilt. Run site/publish.sh --mine to publish.")

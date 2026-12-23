@@ -8,7 +8,6 @@ wahapedia-data/factions-raw/<slug>.html. manifest.json (in wahapedia-data/) reco
 per page. Unchanged pages (same sha) are reported as such. Requests are spaced --delay seconds apart.
 """
 import argparse, csv, hashlib, json, sys, time, urllib.request
-from pathlib import Path
 import paths
 
 D = paths.DATA
@@ -50,7 +49,7 @@ def main():
             time.sleep(a.delay)
         first = False
         try:
-            data = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=90).read()
+            data = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=90).read()  # nosec B310 - fixed https URLs only
         except Exception as e:
             print(f"FAIL   {slug}: {e}", file=sys.stderr)
             continue

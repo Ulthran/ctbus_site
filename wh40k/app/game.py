@@ -29,7 +29,7 @@ Add -g <dir name> to pick a game (default: newest).
 Kills credit the player who destroyed the model; kill VP = 1 per 100 pts (pro-rated per model).
 Reanimated models come back but never remove kill points already scored.
 """
-import argparse, copy, datetime, difflib, json, math, pathlib, re, shlex, sqlite3, subprocess, sys
+import argparse, copy, datetime, difflib, json, pathlib, re, shlex, sqlite3, subprocess, sys
 
 import paths
 ROOT = paths.GAMES
@@ -165,7 +165,7 @@ def setpath(d, path, val):
 def fold(meta, events):
     meta = merged(meta, events)
     voided = {e["target"] for e in events if e["type"] == "void"}
-    credits = {e["target"]: e["by"] for e in events if e["type"] == "credit" and e["id"] not in voided}
+    credit_by = {e["target"]: e["by"] for e in events if e["type"] == "credit" and e["id"] not in voided}
     st = base_state(meta); kv = meta["kill_values"]
     pts = {p: 0.0 for p in players_of(meta)}; unassigned = []
     # each unit's living models, split into never-destroyed and reanimated
@@ -181,7 +181,7 @@ def fold(meta, events):
             fd = min(n - rd, fresh[o][u])
             fresh[o][u] -= fd; back[o][u] = max(0, back[o][u] - rd)
             st["models_alive"][o][u] = fresh[o][u] + back[o][u]
-            by = credits.get(e["id"], e.get("by") or {}); ppm = kv[o][u]["pts_per_model"]; share = fd / n
+            by = credit_by.get(e["id"], e.get("by") or {}); ppm = kv[o][u]["pts_per_model"]; share = fd / n
             for pl, k in by.items(): pts[pl] += k * share * ppm
             left = (n - sum(by.values())) * share
             if left > 1e-9: unassigned.append({"event": e["id"], "owner": o, "unit": u, "models_lost": left, "pts": round(left * ppm, 1)})
@@ -297,7 +297,7 @@ def strat_lookup(name):
 
 # ---------------------------------------------------------------- main
 def publish(d):
-    subprocess.run([sys.executable, str(pathlib.Path(__file__).resolve().parent.parent / "scripts" / "publish_game.py"), d.name], check=True)
+    subprocess.run([sys.executable, str(pathlib.Path(__file__).resolve().parent.parent / "scripts" / "publish_game.py"), d.name], check=True)  # nosec B603 - runs this repo's own script with the game directory name
 
 
 def main():
@@ -309,7 +309,9 @@ def main():
     common.add_argument("-g", "--game", default=argparse.SUPPRESS); common.add_argument("--apply", action="store_true", default=argparse.SUPPRESS)
     common.add_argument("--publish", action="store_true", default=argparse.SUPPRESS)
     def add(name, *args, **kw):
-        p = sp.add_parser(name, parents=[common]); [p.add_argument(*a[0], **a[1]) for a in args]; return p
+        p = sp.add_parser(name, parents=[common])
+        for a in args: p.add_argument(*a[0], **a[1])
+        return p
     A = lambda *n, **k: (n, k)
     add("kill", A("unit"), A("models", type=int), A("--owner"), A("--by", default=""), A("--why", default=""),
         A("--with", dest="with_", default=""), A("--reanimated", type=int, help="how many of the dead were reanimated models"))
@@ -531,7 +533,7 @@ def setup(a, d, full, events):
                 if f["owner"] == o: print(f"  attached: {label(m, f['units'][0])} + {', '.join(f['units'][1:])}  ('{name}')")
             twins = {}
             for u in us: twins.setdefault(re.sub(r" [(][0-9]+[)]$", "", u), []).append(u)
-            for base, g in twins.items():
+            for g in twins.values():
                 todo = [u for u in g if u not in nicks]
                 if len(g) > 1 and todo: print(f"  ASK for names: {', '.join(todo)}")
             solo = [u for u, v in us.items() if v["models"] == 1 and u not in taken]

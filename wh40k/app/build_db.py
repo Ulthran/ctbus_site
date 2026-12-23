@@ -63,8 +63,8 @@ def main():
         n = len(cols)
         data = [r[:n] + [""] * (n - len(r)) for r in rows[1:] if r]
         table = f.stem.lower()
-        con.execute(f'CREATE TABLE {table} ({", ".join(f"[{c}] TEXT" for c in cols)})')
-        con.executemany(f'INSERT INTO {table} VALUES ({",".join("?" * n)})', data)
+        con.execute(f'CREATE TABLE {table} ({", ".join(f"[{c}] TEXT" for c in cols)})')  # nosec B608 - table and column names come from the export's own CSV files, not user input
+        con.executemany(f'INSERT INTO {table} VALUES ({",".join("?" * n)})', data)  # nosec B608 - table name comes from the export's own CSV file names
         for c in cols:
             if c in ("id", "datasheet_id", "faction_id", "detachment_id", "leader_id", "attached_id"):
                 con.execute(f"CREATE INDEX {table}_{c} ON {table}([{c}])")

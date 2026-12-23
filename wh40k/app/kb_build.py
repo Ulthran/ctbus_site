@@ -10,7 +10,6 @@ Run: python3 -I kb_build.py [--no-assert]. Prints a diff against the previous bu
 """
 import csv, hashlib, html as H, json, re, sqlite3, sys
 from html.parser import HTMLParser
-from pathlib import Path
 import paths
 
 D = paths.DATA
@@ -197,7 +196,7 @@ def army_records(man, factions):
         meta = {"site": "wahapedia", "url": link, "fetched": man.get(s, {}).get("fetched", ""), "page_sha256": man.get(s, {}).get("sha256", "")}
         n = 0
         for m in re.finditer(r"<(h[23])[^>]*>(.*?)</\1>(.*?)(?=<h[23][ >]|$)", sec, re.S):
-            title = head_text(m.group(2)); body, refs = clean(m.group(3))
+            title = head_text(m.group(2)); body, _refs = clean(m.group(3))
             if not title or not body: continue
             n += 1
             rid = f"army.{fid.lower()}.{slug(title)}"; k = 2

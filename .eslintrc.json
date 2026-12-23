@@ -30,7 +30,29 @@
       }
     },
     {
-      "files": ["auth/gate/gate.js"],
+      "files": ["wh40k/app/static/*.js"],
+      "env": { "browser": true, "node": true },
+      "globals": {
+        "esc": "readonly",
+        "j": "readonly",
+        "$": "readonly",
+        "factions": "readonly",
+        "RC": "writable",
+        "edPickOwned": "writable",
+        "expandAll": "readonly",
+        "toggleRow": "readonly"
+      },
+      "rules": {
+        "no-unused-vars": "off",
+        "no-empty": "off",
+        "ember/no-jquery": "off",
+        "ember/no-global-jquery": "off",
+        "n/no-unsupported-features/node-builtins": "off",
+        "compat/compat": "off"
+      }
+    },
+    {
+      "files": ["auth/gate/gate.js", "wh40k/terraform/gate.js"],
       "rules": {
         "no-unused-vars": "off",
         "no-var": "off",

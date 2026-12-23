@@ -41,14 +41,14 @@ def ruleset():
             b = json.loads(bp.read_text())[0]
             d = datetime.strptime(b["date"], "%B %d, %Y").strftime("%Y-%m-%d") if b.get("date") else ""
             mfm = f"MFM v{b['version']}" + (f" ({d})" if d else "")
-        except Exception: pass
+        except Exception: pass  # nosec B110 - a missing or odd date just leaves the label without one
     date = lu[:10]
     return {"edition": ed, "data_date": date, "mfm": mfm, "label": " · ".join(x for x in (f"{ed} edition" if ed else "", mfm, f"Wahapedia data {date}") if x)}
 
 @app.get("/api/meta")
 def meta():
     return {"last_update": q("SELECT last_update FROM last_update")[0]["last_update"], "ruleset": ruleset(),
-            "counts": {t: q(f"SELECT count(*) n FROM {t}")[0]["n"]
+            "counts": {t: q(f"SELECT count(*) n FROM {t}")[0]["n"]  # nosec B608 - t comes from the fixed tuple below
                        for t in ("datasheets", "stratagems", "enhancements", "detachments")}}
 
 @app.get("/api/glossary")
@@ -168,8 +168,8 @@ def rules_all():
     """Every rule record for the static build (html kept, plain text dropped; search uses search_index)."""
     return [{k: v for k, v in r.items() if k not in ("text", "anchor")} for r in _rules()]
 
-def _plain(h): 
-    import re, html as H
+def _plain(h):
+    import html as H
     return H.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", h or ""))).strip()
 
 def search_index():

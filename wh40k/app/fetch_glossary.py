@@ -22,7 +22,7 @@ def page(url, refresh):
     f = RAW / (re.sub(r"\W+", "_", url) + ".html")
     if f.exists() and not refresh: return f.read_text(errors="ignore")
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (personal reference tool)"})
-    t = urllib.request.urlopen(req, timeout=40).read().decode("utf-8", "ignore"); f.write_text(t); time.sleep(1.0); return t
+    t = urllib.request.urlopen(req, timeout=40).read().decode("utf-8", "ignore"); f.write_text(t); time.sleep(1.0); return t  # nosec B310 - fixed https URLs only
 
 def tooltips(t):
     i = t.find('class="tooltip_templates"')

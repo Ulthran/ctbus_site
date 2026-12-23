@@ -108,6 +108,7 @@ resource "aws_lambda_function_url" "write" {
 }
 
 resource "aws_lambda_permission" "write_url" {
+  #checkov:skip=CKV_AWS_301:The function URL is public by design; handler.py verifies the signed gate cookie on every request.
   statement_id           = "FunctionURLAllowPublicAccess"
   action                 = "lambda:InvokeFunctionUrl"
   function_name          = aws_lambda_function.write.function_name

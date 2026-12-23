@@ -27,7 +27,7 @@ UA = "Mozilla/5.0 (personal local reference tool)"
 
 def get(name: str) -> bytes:
     req = urllib.request.Request(f"{BASE}{name}.csv", headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=60) as r:
+    with urllib.request.urlopen(req, timeout=60) as r:  # nosec B310 - BASE is a fixed https URL
         return r.read()
 
 
