@@ -19,5 +19,6 @@ variable "apps" {
   description = "Gated apps. The host is the only place the auth service will ever redirect an app's users to."
   default = {
     wh40k = { host = "wh40k.charliebushman.com" }
+    fam   = { host = "fam.charliebushman.com" }
   }
 }

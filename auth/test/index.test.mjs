@@ -16,7 +16,7 @@ export class SSMClient {
 export class GetParameterCommand { constructor(input) { this.input = input; } }
 export class GetParametersByPathCommand extends GetParameterCommand {}
 export class GetCommand extends GetParameterCommand {}
-export const DynamoDBDocumentClient = { from: () => ({ send: async () => ({}) }) };
+export const DynamoDBDocumentClient = { from: () => ({ send: async (cmd) => cmd.input.Key.email === "ok@x.test" ? { Item: { apps: new Set(["wh40k"]) } } : {} }) };
 `;
 const hooks = `
 export const resolve = (spec, ctx, next) =>
@@ -38,7 +38,7 @@ const call = (rawPath, { method = "GET", headers = {}, ...rest } = {}) =>
     ...rest,
   });
 const session = (sub) =>
-  `sso=${sign({ aud: "sso", sub, exp: Date.now() / 1000 + 60 }, "session-secret")}`;
+  `__Host-sso=${sign({ aud: "sso", sub, exp: Date.now() / 1000 + 60 }, "session-secret")}`;
 
 test("every response carries the security headers", async () => {
   for (const r of [
@@ -74,7 +74,7 @@ test("a same-origin POST signs out", async () => {
     headers: { origin: ORIGIN },
   });
   assert.equal(r.statusCode, 303);
-  assert.match(r.cookies[0], /^sso=;.*Max-Age=0/);
+  assert.match(r.cookies[0], /^__Host-sso=;.*Max-Age=0/);
 });
 
 test("the signed-in name is escaped", async () => {
@@ -104,4 +104,17 @@ test("every HTML page links to the privacy policy and terms", async () => {
   });
   assert.match(res.body, /charliebushman\.com\/privacy/);
   assert.match(res.body, /charliebushman\.com\/terms-of-service/);
+});
+
+test("the hand-off token is typed", async () => {
+  const r = await call("/login", {
+    queryStringParameters: { app: "wh40k", return: "/x" },
+    cookies: [session("ok@x.test")],
+  });
+  assert.equal(r.statusCode, 302);
+  const t = new URL(r.headers.location).searchParams.get("t");
+  const p = JSON.parse(Buffer.from(t.split(".")[0], "base64url").toString());
+  assert.equal(p.typ, "handoff");
+  assert.equal(p.aud, "wh40k");
+  assert.equal(p.sub, "ok@x.test");
 });

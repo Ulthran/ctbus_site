@@ -28,35 +28,48 @@ test("no cookie -> redirect to auth login", () => {
   );
 });
 test("valid cookie passes through", () => {
-  const c = sign({ aud: "wh40k", exp: now + 100, sub: "a@b.c" }, SECRET);
-  const req = ev("/x", { cookies: { gate: { value: c } } }).request;
+  const c = sign(
+    { typ: "session", aud: "wh40k", exp: now + 100, sub: "a@b.c" },
+    SECRET
+  );
+  const req = ev("/x", { cookies: { "__Host-gate": { value: c } } }).request;
   assert.equal(handler({ request: req }), req);
 });
 test("cookie for another app / wrong secret / expired is refused", () => {
   for (const c of [
-    sign({ aud: "frisbee", exp: now + 100 }, SECRET),
-    sign({ aud: "wh40k", exp: now + 100 }, "nope"),
-    sign({ aud: "wh40k", exp: now - 1 }, SECRET),
+    sign({ typ: "session", aud: "frisbee", exp: now + 100 }, SECRET),
+    sign({ typ: "session", aud: "wh40k", exp: now + 100 }, "nope"),
+    sign({ typ: "session", aud: "wh40k", exp: now - 1 }, SECRET),
   ]) {
     assert.equal(
-      handler(ev("/x", { cookies: { gate: { value: c } } })).statusCode,
+      handler(ev("/x", { cookies: { "__Host-gate": { value: c } } }))
+        .statusCode,
       302
     );
   }
 });
 test("callback with valid handoff sets cookie and returns to ret", () => {
   const t = sign(
-    { aud: "wh40k", exp: now + 30, sub: "a@b.c", ret: "/games/x" },
+    {
+      typ: "handoff",
+      aud: "wh40k",
+      exp: now + 30,
+      sub: "a@b.c",
+      ret: "/games/x",
+    },
     SECRET
   );
   const r = handler(ev("/_auth/callback", { qs: { t: { value: t } } }));
   assert.equal(r.headers.location.value, "/games/x");
-  assert.match(r.cookies.gate.attributes, /HttpOnly/);
-  assert.ok(r.cookies.gate.value.includes("."));
+  assert.match(r.cookies["__Host-gate"].attributes, /HttpOnly/);
+  assert.ok(r.cookies["__Host-gate"].value.includes("."));
 });
 test("callback never redirects to a path with control characters", () => {
   for (const ret of ["/\t/evil.com", "/\n/evil.com", "/a\r\nb"]) {
-    const t = sign({ aud: "wh40k", exp: now + 30, sub: "a", ret }, SECRET);
+    const t = sign(
+      { typ: "handoff", aud: "wh40k", exp: now + 30, sub: "a", ret },
+      SECRET
+    );
     const r = handler(ev("/_auth/callback", { qs: { t: { value: t } } }));
     assert.equal(r.headers.location.value, "/");
   }
@@ -67,12 +80,66 @@ test("callback with bad token or hostile ret does not set cookie", () => {
     undefined
   );
   const t = sign(
-    { aud: "wh40k", exp: now + 30, sub: "a", ret: "//evil.com" },
+    {
+      typ: "handoff",
+      aud: "wh40k",
+      exp: now + 30,
+      sub: "a",
+      ret: "//evil.com",
+    },
     SECRET
   );
   assert.equal(
     handler(ev("/_auth/callback", { qs: { t: { value: t } } })).headers.location
       .value,
     "/"
+  );
+});
+
+test("each token type is accepted only where it belongs", () => {
+  const c = sign(
+    { typ: "session", aud: "wh40k", exp: now + 100, sub: "a" },
+    SECRET
+  );
+  const r = handler(ev("/_auth/callback", { qs: { t: { value: c } } }));
+  assert.equal(r.cookies, undefined);
+  assert.equal(r.headers.location.value, "/");
+});
+test("a hand-off token is not a session cookie", () => {
+  const t = sign(
+    { typ: "handoff", aud: "wh40k", exp: now + 30, sub: "a" },
+    SECRET
+  );
+  assert.equal(
+    handler(ev("/x", { cookies: { "__Host-gate": { value: t } } })).statusCode,
+    302
+  );
+});
+test("tokens without a type are refused (cookies minted before this change)", () => {
+  const t = sign({ aud: "wh40k", exp: now + 30, sub: "a" }, SECRET);
+  assert.equal(
+    handler(ev("/_auth/callback", { qs: { t: { value: t } } })).cookies,
+    undefined
+  );
+  assert.equal(
+    handler(ev("/x", { cookies: { "__Host-gate": { value: t } } })).statusCode,
+    302
+  );
+});
+
+test("the wh40k gate is the shared gate plus its /w/ branch", () => {
+  const copy = readFileSync(
+    new URL("../../wh40k/terraform/gate.js", import.meta.url),
+    "utf8"
+  );
+  const branch = copy.slice(
+    copy.indexOf("  // fetch() calls to the write API"),
+    copy.indexOf("\n\n", copy.indexOf("  // fetch() calls to the write API")) +
+      2
+  );
+  assert.ok(branch.includes('"/w/"'));
+  assert.equal(
+    copy.replace(branch, ""),
+    readFileSync(new URL("../gate/gate.js", import.meta.url), "utf8")
   );
 });

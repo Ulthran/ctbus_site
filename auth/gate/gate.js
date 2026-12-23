@@ -9,14 +9,14 @@ var crypto = require("crypto");
 var APP = "__APP__";
 var AUTH = "__AUTH_ORIGIN__";
 var SECRET = "__SECRET__";
-var COOKIE = "gate";
+var COOKIE = "__Host-gate"; // "__Host-": a sibling subdomain cannot plant or shadow it
 var SESSION_SECONDS = 28800; // 8 hours; access removed from the list bites within this window
 
 function mac(body) {
   return crypto.createHmac("sha256", SECRET).update(body).digest("base64url");
 }
 
-function verify(token) {
+function verify(token, typ) {
   if (!token) return null;
   var parts = token.split(".");
   if (parts.length !== 2) return null;
@@ -32,7 +32,12 @@ function verify(token) {
   } catch (e) {
     return null;
   }
-  if (p.aud !== APP || typeof p.exp !== "number" || p.exp <= Date.now() / 1000)
+  if (
+    p.typ !== typ ||
+    p.aud !== APP ||
+    typeof p.exp !== "number" ||
+    p.exp <= Date.now() / 1000
+  )
     return null;
   return p;
 }
@@ -74,10 +79,15 @@ function handler(event) {
 
   if (req.uri === "/_auth/callback") {
     var t = req.querystring.t && req.querystring.t.value;
-    var p = verify(t);
+    var p = verify(t, "handoff");
     if (!p) return redirect("/");
     var now = Math.floor(Date.now() / 1000);
-    var session = sign({ aud: APP, sub: p.sub, exp: now + SESSION_SECONDS });
+    var session = sign({
+      typ: "session",
+      aud: APP,
+      sub: p.sub,
+      exp: now + SESSION_SECONDS,
+    });
     return redirect(safePath(p.ret), {
       [COOKIE]: {
         value: session,
@@ -88,7 +98,7 @@ function handler(event) {
   }
 
   var c = req.cookies[COOKIE];
-  if (c && verify(c.value)) return req;
+  if (c && verify(c.value, "session")) return req;
 
   return redirect(
     AUTH +

@@ -35,6 +35,8 @@ const AUTH_ORIGIN =
 const APPS = JSON.parse(process.env.APPS || "{}"); // { wh40k: { host: "wh40k.charliebushman.com" } }
 const SESSION_DAYS = 14;
 const HANDOFF_SECONDS = 60;
+// "__Host-" makes browsers refuse a copy set from a sibling subdomain (hosted pages could otherwise plant one).
+const SSO_COOKIE = "__Host-sso";
 const configTtlMs = 5 * 60 * 1000; // a rotated secret is picked up within this long
 
 const ssm = new SSMClient({});
@@ -99,6 +101,7 @@ async function handoff(cfg, email, app, ret, sessionCookies) {
   const now = Math.floor(Date.now() / 1000);
   const t = sign(
     {
+      typ: "handoff",
       aud: app,
       sub: email.toLowerCase(),
       exp: now + HANDOFF_SECONDS,
@@ -124,7 +127,7 @@ export async function handler(event) {
     if (!Object.keys(APPS).includes(app) || !cfg.appSecrets[app])
       return page(400, "400 Unknown app", "That app is not registered.");
     const ret = safePath(q.return);
-    const sess = verify(ck.sso, cfg.sessionSecret, { aud: "sso" });
+    const sess = verify(ck[SSO_COOKIE], cfg.sessionSecret, { aud: "sso" });
     if (sess) {
       const h = await handoff(cfg, sess.sub, app, ret, []);
       if (h.url) return redirect(h.url);
@@ -221,7 +224,7 @@ export async function handler(event) {
       cfg.sessionSecret
     );
     const cookies = [
-      cookie("sso", sso, { maxAge: SESSION_DAYS * 86400 }),
+      cookie(SSO_COOKIE, sso, { maxAge: SESSION_DAYS * 86400 }),
       cookie("oauth_state", "", { maxAge: 0, path: "/callback" }),
     ];
     const h = await handoff(cfg, claims.email, st.app, st.ret, cookies);
@@ -240,11 +243,15 @@ export async function handler(event) {
       return page(200, "Sign out", signOutForm);
     if (event.headers?.origin !== AUTH_ORIGIN)
       return page(403, "403 Forbidden", "Sign out from this site.");
-    return redirect(`${AUTH_ORIGIN}/`, [cookie("sso", "", { maxAge: 0 })], 303);
+    return redirect(
+      `${AUTH_ORIGIN}/`,
+      [cookie(SSO_COOKIE, "", { maxAge: 0 })],
+      303
+    );
   }
 
   if (path === "/") {
-    const sess = verify(ck.sso, cfg.sessionSecret, { aud: "sso" });
+    const sess = verify(ck[SSO_COOKIE], cfg.sessionSecret, { aud: "sso" });
     return html(
       200,
       document(
