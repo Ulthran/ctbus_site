@@ -2,6 +2,7 @@ import { createApp } from "vue";
 import { createRouter, createWebHistory } from "vue-router";
 import { createVuetify } from "vuetify";
 import "vuetify/styles";
+import "./vuetify-compat.css";
 import "./globals.js";
 import App from "./App.vue";
 

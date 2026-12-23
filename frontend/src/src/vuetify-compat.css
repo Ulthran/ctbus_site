@@ -1,0 +1,205 @@
+/*
+ * Vuetify 4 changed its defaults (type scale, reset, button casing, container widths). This file restores the
+ * look the site had on Vuetify 3. The rules live inside Vuetify's own cascade layers, so its utility classes (mb-*, font-weight-*, ...) still win. Delete a rule
+ * here to adopt the Vuetify 4 default for it.
+ */
+
+/* Vuetify 4 no longer resets block margins */
+@layer vuetify-core {
+  @layer reset {
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6,
+    p {
+      margin: 0;
+    }
+  }
+}
+
+/* Vuetify 3 type scale */
+@layer vuetify-utilities {
+  @layer typography {
+    .text-h1 {
+      font-size: 6rem;
+      font-weight: 300;
+      line-height: 1;
+      letter-spacing: -0.0156em;
+    }
+
+    .text-h2 {
+      font-size: 3.75rem;
+      font-weight: 300;
+      line-height: 1;
+      letter-spacing: -0.0083em;
+    }
+
+    .text-h3 {
+      font-size: 3rem;
+      font-weight: 400;
+      line-height: 1.05;
+      letter-spacing: normal;
+    }
+
+    .text-h4 {
+      font-size: 2.125rem;
+      font-weight: 400;
+      line-height: 1.175;
+      letter-spacing: 0.0074em;
+    }
+
+    .text-h5 {
+      font-size: 1.5rem;
+      font-weight: 400;
+      line-height: 1.333;
+      letter-spacing: normal;
+    }
+
+    .text-h6 {
+      font-size: 1.25rem;
+      font-weight: 500;
+      line-height: 1.6;
+      letter-spacing: 0.0125em;
+    }
+
+    .text-subtitle-1 {
+      font-size: 1rem;
+      font-weight: 400;
+      line-height: 1.75;
+      letter-spacing: 0.0094em;
+    }
+
+    .text-subtitle-2 {
+      font-size: 0.875rem;
+      font-weight: 500;
+      line-height: 1.6;
+      letter-spacing: 0.0071em;
+    }
+
+    .text-body-1 {
+      font-size: 1rem;
+      font-weight: 400;
+      line-height: 1.5;
+      letter-spacing: 0.0312em;
+    }
+
+    .text-body-2 {
+      font-size: 0.875rem;
+      font-weight: 400;
+      line-height: 1.425;
+      letter-spacing: 0.0179em;
+    }
+
+    .text-button {
+      font-size: 0.875rem;
+      font-weight: 500;
+      line-height: 2.6;
+      letter-spacing: 0.0893em;
+      text-transform: uppercase;
+    }
+
+    .text-caption {
+      font-size: 0.75rem;
+      font-weight: 400;
+      line-height: 1.667;
+      letter-spacing: 0.0333em;
+    }
+
+    .text-overline {
+      font-size: 0.75rem;
+      font-weight: 500;
+      line-height: 2.667;
+      letter-spacing: 0.1667em;
+      text-transform: uppercase;
+    }
+  }
+}
+
+@layer vuetify-overrides {
+  /* Buttons were uppercase */
+  .v-btn {
+    letter-spacing: 0.0893em;
+    text-indent: 0.0893em;
+    text-transform: uppercase;
+  }
+
+  /* Card titles */
+  .v-card-title {
+    font-size: 1.25rem;
+    font-weight: 500;
+    line-height: 1.6;
+    letter-spacing: 0.0125em;
+  }
+
+  .v-card-subtitle {
+    letter-spacing: 0.0179em;
+  }
+
+  /* Container widths */
+  @media (width >= 960px) {
+    .v-container {
+      max-width: 900px;
+    }
+  }
+
+  @media (width >= 1280px) {
+    .v-container {
+      max-width: 1200px;
+    }
+  }
+
+  @media (width >= 1920px) {
+    .v-container {
+      max-width: 1800px;
+    }
+  }
+
+  @media (width >= 2560px) {
+    .v-container {
+      max-width: 2400px;
+    }
+  }
+
+  /* Gap between navigation drawer items */
+  .v-list .v-list-item--nav:not(:only-child) {
+    margin-bottom: 4px;
+  }
+
+  /* Vuetify 3 grid gutters: padded columns inside a row with negative margins (so margin and padding
+     utilities such as mt-4 or py-4 add to the gutter, as they did on Vuetify 3) */
+  .v-row {
+    --v-col-gap-x: 0px;
+    --v-col-gap-y: 0px;
+
+    margin: -12px;
+  }
+
+  .v-col {
+    padding: 12px;
+  }
+
+  .v-row--no-gutters {
+    margin: 0;
+  }
+
+  .v-row--no-gutters > .v-col {
+    padding: 0;
+  }
+
+  /* Space between a list item's icon or avatar and its text */
+  .v-list-item__prepend {
+    --v-list-prepend-gap: 32px;
+  }
+
+  .v-list-item__prepend:has(> .v-avatar) {
+    --v-list-prepend-gap: 16px;
+  }
+}
+
+/* Icons were a fixed 1em square. Font Awesome 7 (unlayered, loaded before this file) makes glyphs 1.25em
+   wide, and only an unlayered rule can override it. */
+.v-icon {
+  width: 1em;
+}
