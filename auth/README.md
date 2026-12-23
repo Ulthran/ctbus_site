@@ -14,8 +14,9 @@ browser ─▶ auth /login ─▶ Google (code + PKCE + nonce) ─▶ auth /call
 browser ─▶ gate.js verifies t, sets a host-only HttpOnly cookie (8h), 302 to /x
 ```
 
-* Cookies are **host-only**: `sso` lives on `auth.` only, each gated site has its own `gate` cookie. A sibling subdomain
-  never receives another app's cookie.
+* Cookies are **host-only** and use the `__Host-` prefix: `__Host-sso` lives on `auth.` only, each gated site has its own
+  `__Host-gate` cookie. A sibling subdomain never receives another app's cookie, and cannot plant or shadow one either.
+* Tokens are **typed**: `handoff` (60s, in the URL) and `session` (the cookie). Each endpoint accepts only its own type.
 * Each app has its **own secret** (`/ctbus-auth/apps/<app>/secret`), so a token or cookie for one app is worthless on another.
 * Redirect targets come from the registered `apps` map, and the post-login path must be a same-site relative path.
 * Removing someone from the access list takes effect on their next handoff, at most 8 hours (the gate cookie lifetime).
