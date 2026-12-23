@@ -5,6 +5,7 @@ import "vuetify/styles";
 import "./vuetify-compat.css";
 import "./globals.js";
 import App from "./App.vue";
+import pages from "./data/pages.js";
 
 // A deploy replaces the hashed chunks, so a tab opened before it can fail to load a route:
 // reload once to pick up the new build instead of leaving a blank page.
@@ -37,25 +38,17 @@ const router = createRouter({
     {
       path: "/",
       component: () => import("./views/Home.vue"),
-      meta: {
-        title: "Charlie Bushman - Portfolio",
-        description:
-          "Portfolio for Charlie Bushman showcasing resume, projects and technical blog posts.",
-      },
+      meta: pages["/"],
     },
     {
       path: "/about",
       component: () => import("./views/About.vue"),
-      meta: { title: "About - Charlie Bushman" },
+      meta: pages["/about"],
     },
     {
       path: "/blog",
       component: () => import("./views/BlogList.vue"),
-      meta: {
-        title: "Blog - Charlie Bushman",
-        description:
-          "Technical articles on software engineering, DevOps and more.",
-      },
+      meta: pages["/blog"],
     },
     {
       path: "/blog/:slug",
@@ -65,55 +58,52 @@ const router = createRouter({
     {
       path: "/certifications",
       component: () => import("./views/Certifications.vue"),
-      meta: { title: "Certifications - Charlie Bushman" },
+      meta: pages["/certifications"],
     },
     {
       path: "/education",
       component: () => import("./views/Education.vue"),
-      meta: { title: "Education - Charlie Bushman" },
+      meta: pages["/education"],
     },
     {
       path: "/privacy",
       component: () => import("./views/Privacy.vue"),
-      meta: { title: "Privacy Policy - Charlie Bushman" },
+      meta: pages["/privacy"],
     },
     {
       path: "/terms-of-service",
       component: () => import("./views/TermsOfService.vue"),
-      meta: { title: "Terms of Service - Charlie Bushman" },
+      meta: pages["/terms-of-service"],
     },
     {
       path: "/favorite-number",
       component: () => import("./views/FavoriteNumber.vue"),
-      meta: { title: "Favorite Number - Charlie Bushman" },
+      meta: pages["/favorite-number"],
     },
     {
       path: "/music",
       component: () => import("./views/Music.vue"),
-      meta: { title: "Music - Charlie Bushman" },
+      meta: pages["/music"],
     },
     {
       path: "/past-work",
       component: () => import("./views/PastWork.vue"),
-      meta: { title: "Past Work - Charlie Bushman" },
+      meta: pages["/past-work"],
     },
     {
       path: "/pcmp",
       component: () => import("./views/PCMP.vue"),
-      meta: { title: "PCMP - Charlie Bushman" },
+      meta: pages["/pcmp"],
     },
     {
       path: "/whoop",
       component: () => import("./views/WHOOP.vue"),
-      meta: { title: "Work - Charlie Bushman" },
+      meta: pages["/whoop"],
     },
     {
       path: "/projects",
       component: () => import("./views/ProjectsList.vue"),
-      meta: {
-        title: "Projects - Charlie Bushman",
-        description: "Explore projects designed and built by Charlie Bushman.",
-      },
+      meta: pages["/projects"],
     },
     {
       path: "/projects/:slug",
@@ -123,15 +113,12 @@ const router = createRouter({
     {
       path: "/resume",
       component: () => import("./views/Resume.vue"),
-      meta: {
-        title: "Resume - Charlie Bushman",
-        description: "Download the resume of Charlie Bushman.",
-      },
+      meta: pages["/resume"],
     },
     {
       path: "/sports",
       component: () => import("./views/Sports.vue"),
-      meta: { title: "Sports - Charlie Bushman" },
+      meta: pages["/sports"],
     },
     {
       path: "/jupyter",
@@ -208,6 +195,16 @@ router.afterEach((to) => {
   setPropertyMeta("og:description", ogDescription);
   setPropertyMeta("og:url", window.location.href);
   setPropertyMeta("og:image", ogImage);
+
+  // One canonical URL per page, always on the production host.
+  const canonicalHref = `https://charliebushman.com${to.path === "/" ? "/" : to.path.replace(/\/$/, "")}`;
+  let canonical = document.querySelector("link[rel='canonical']");
+  if (!canonical) {
+    canonical = document.createElement("link");
+    canonical.rel = "canonical";
+    document.head.appendChild(canonical);
+  }
+  canonical.href = canonicalHref;
 });
 
 const vuetify = createVuetify({

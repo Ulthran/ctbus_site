@@ -16,7 +16,7 @@ ctbus_site/
 │   │   ├── posts/          # One .vue per blog post
 │   │   └── projects/       # One .vue per project page
 │   ├── terraform/          # AWS infra (workspaces: main = production, dev = preview)
-│   └── test/               # node --test: SPA route rewrite, sitemap
+│   └── test/               # node --test: SPA route rewrite, sitemap, agent files
 ├── games/              # React games SPA (S3/CloudFront)
 ├── assets/             # Static files (images, PDFs, certs) with own terraform
 ├── jupyter/            # JupyterLite site
@@ -27,7 +27,7 @@ ctbus_site/
 └── .github/workflows/  # CI per service area, plus ci-gate
 ```
 
-`ASSETS_BASE_URL` in frontend source is replaced at build time (see `frontend/vite.config.mjs`; Terraform asserts it matches the assets stack). The environment name and playlists URL are read at runtime from `window.__SITE__`, set by `/config.js`, which Terraform writes. Run the site locally with `cd frontend && npm ci && npm run dev` (`SPOTIFY_PLAYLISTS_URL=... npm run dev` to try the Music page). Dependencies are pinned exactly and resolved with `npm install --before=<date three weeks ago>`; keep the lockfile in sync.
+`ASSETS_BASE_URL` in frontend source is replaced at build time (see `frontend/vite.config.mjs`; Terraform asserts it matches the assets stack). The environment name and playlists URL are read at runtime from `window.__SITE__`, set by `/config.js`, which Terraform writes. Run the site locally with `cd frontend && npm ci && npm run dev` (`SPOTIFY_PLAYLISTS_URL=... npm run dev` to try the Music page). The build also writes, per page, a prerendered `<path>/index.html` (own title, canonical, Open Graph tags, JSON-LD and the page text), Markdown copies of every post and project, `llms.txt` and `prerendered.json` (see `frontend/scripts/agent-files.js`); CloudFront serves a page's own file only if it is listed in `prerendered.json`. Dependencies are pinned exactly and resolved with `npm install --before=<date three weeks ago>`; keep the lockfile in sync.
 
 ## Frontend
 
@@ -51,7 +51,7 @@ ctbus_site/
 | `SessionInfo.vue` | `/session` | View/delete data the site keeps in `localStorage` |
 | `NotFound.vue` | anything else | Client-side not-found page |
 
-**Adding a new page:** create the `.vue` file in `views/`, add a route object in `main.js` (`component: () => import("./views/X.vue")`), add its first path segment to `SPA_ROUTES` in `frontend/terraform/spa-redirect.js` (unknown paths get a real 404; `frontend/test` fails if you forget), regenerate the sitemap with `node frontend/scripts/gen-sitemap.js`, and add a nav button in `Home.vue` if appropriate.
+**Adding a new page:** create the `.vue` file in `views/`, add its title and description to `src/src/data/pages.js` and a route object in `main.js` (`component: () => import("./views/X.vue")`, `meta: pages["/x"]`), add its first path segment to `SPA_ROUTES` in `frontend/terraform/spa-redirect.js` (unknown paths get a real 404; `frontend/test` fails if you forget), regenerate the sitemap with `node frontend/scripts/gen-sitemap.js`, and add a nav button in `Home.vue` if appropriate.
 
 ## Development Workflow
 

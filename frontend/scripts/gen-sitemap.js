@@ -13,35 +13,17 @@ const path = require("node:path");
 const ORIGIN = "https://charliebushman.com";
 const root = path.join(__dirname, "..");
 
-// Pages worth indexing (/jupyter redirects away and /session is a private tool).
-const STATIC_PAGES = [
-  "/",
-  "/about",
-  "/blog",
-  "/certifications",
-  "/education",
-  "/favorite-number",
-  "/music",
-  "/past-work",
-  "/pcmp",
-  "/privacy",
-  "/projects",
-  "/resume",
-  "/sports",
-  "/terms-of-service",
-  "/whoop",
-];
-
 function loadData(file) {
   const text = fs.readFileSync(path.join(root, "src/src/data", file), "utf8");
   return new Function(text.replace(/^export default/m, "return"))();
 }
 
 function build() {
+  const pages = loadData("pages.js");
   const posts = loadData("posts.js");
   const projects = loadData("projects.js");
   const urls = [
-    ...STATIC_PAGES,
+    ...Object.keys(pages),
     ...Object.keys(posts)
       .filter((slug) => posts[slug].published !== false)
       .map((slug) => `/blog/${slug}`),
