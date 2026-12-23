@@ -2,7 +2,7 @@
 import BlogHero from "../components/BlogHero.vue";
 import Paragraph from "../components/Paragraph.vue";
 import SectionTitle from "../components/SectionTitle.vue";
-import { onMounted, ref, watchEffect, reactive } from "vue";
+import { onMounted, onBeforeUnmount, ref, watchEffect, reactive } from "vue";
 import { loadPlotly, loadMathJax } from "../lib/loadScript.js";
 const posts = window.posts;
 const slug = "comps";
@@ -49,7 +49,17 @@ function toggleMG(key) {
 }
 
 onMounted(async () => {
+  // Register cleanup before awaiting: the libraries load asynchronously, and the user may navigate away
+  // (or leave a slider playing) before or after that.
+  let alive = true;
+  let stopMG = null;
+  onBeforeUnmount(() => {
+    alive = false;
+    if (stopMG) stopMG();
+    Object.values(MGIntervals).forEach(clearInterval);
+  });
   const [Plotly, MathJax] = await Promise.all([loadPlotly(), loadMathJax()]);
+  if (!alive) return;
   const n = 100;
   const dt = 0.015;
 
@@ -139,6 +149,7 @@ onMounted(async () => {
   }
 
   function update() {
+    if (!alive) return;
     if (lorenzRunning.value) {
       step(system1);
       step(system2, 0.03, system1.y);
@@ -210,7 +221,7 @@ onMounted(async () => {
     return { x, xd, xd2 };
   }
 
-  watchEffect(() => {
+  stopMG = watchEffect(() => {
     const { x, xd, xd2 } = computeMG();
     Plotly.react(
       "MG",

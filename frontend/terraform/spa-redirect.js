@@ -23,12 +23,23 @@ var SPA_ROUTES = [
   "whoop",
 ];
 
+// Paths that have their own prerendered HTML file (dist/prerendered.json). Terraform swaps the empty
+// placeholder list below for the real one at deploy time. Anything else, such as an unpublished post on dev,
+// falls back to the SPA shell.
+// eslint-disable-next-line @shopify/prefer-module-scope-constants -- CloudFront Functions need var
+var PRERENDERED = JSON.parse("[]");
+
 // eslint-disable-next-line no-unused-vars
 function handler(event) {
   var request = event.request;
   var uri = request.uri;
   if (uri.includes(".")) {
     return request; // a static file
+  }
+  var clean = uri.length > 1 && uri.endsWith("/") ? uri.slice(0, -1) : uri;
+  if (PRERENDERED.indexOf(clean) !== -1) {
+    request.uri = clean + "/index.html";
+    return request;
   }
   var segment = uri.split("/")[1];
   if (SPA_ROUTES.indexOf(segment) !== -1) {

@@ -75,7 +75,9 @@ locals {
   dist_dir = "${path.root}/../dist"
   # config.js is generated below (it carries the environment name and the playlists URL), so the build's
   # local-development default is skipped.
-  dist_files = setsubtract(fileset(local.dist_dir, "**"), ["config.js", "index.html"])
+  # Page files (index.html at any depth) are uploaded after the hashed assets they point to.
+  page_files = setunion(fileset(local.dist_dir, "*/index.html"), fileset(local.dist_dir, "*/*/index.html"))
+  dist_files = setsubtract(fileset(local.dist_dir, "**"), concat(["config.js", "index.html"], tolist(local.page_files)))
   site_config = join("", [
     "window.__SITE__ = ",
     jsonencode({
@@ -102,7 +104,8 @@ locals {
     ico   = "image/x-icon"
     pdf   = "application/pdf"
     pptx  = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
-    txt   = "text/plain"
+    txt   = "text/plain; charset=utf-8"
+    md    = "text/markdown; charset=utf-8"
     dtd   = "application/xml-dtd"
     nb    = "text/plain"
     xml   = "application/xml"
@@ -169,6 +172,17 @@ resource "aws_s3_object" "index" {
   depends_on    = [terraform_data.build_guard, aws_s3_object.site, aws_s3_object.config]
 }
 
+resource "aws_s3_object" "pages" {
+  for_each      = local.page_files
+  bucket        = aws_s3_bucket.this.id
+  key           = each.key
+  source        = "${local.dist_dir}/${each.key}"
+  etag          = filemd5("${local.dist_dir}/${each.key}")
+  content_type  = "text/html"
+  cache_control = local.env == "main" ? local.cache_control.shell : local.cache_control.nocache
+  depends_on    = [terraform_data.build_guard, aws_s3_object.site]
+}
+
 resource "aws_s3_object" "config" {
   bucket        = aws_s3_bucket.this.id
   key           = "config.js"
@@ -211,7 +225,13 @@ resource "aws_cloudfront_function" "spa_rewrite" {
   name    = "${local.bucket_name}-spa-rewrite"
   runtime = "cloudfront-js-2.0"
   publish = true
-  code    = file("${path.module}/spa-redirect.js")
+  # The prerendered page list comes from the build (dist/prerendered.json), so the function never points at a
+  # file that is not in the bucket.
+  code = replace(
+    file("${path.module}/spa-redirect.js"),
+    "JSON.parse(\"[]\")",
+    jsonencode(jsondecode(file("${local.dist_dir}/prerendered.json"))),
+  )
 }
 
 module "security_headers" {

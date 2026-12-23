@@ -2,6 +2,9 @@ import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
 import vuetify from "vite-plugin-vuetify";
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+
+const { emit } = createRequire(import.meta.url)("./scripts/agent-files.js");
 
 // The assets site (images, PDFs) is a separate stack with a fixed domain; Terraform asserts that this
 // value still matches its output, so a mismatch fails the plan instead of shipping dead image links.
@@ -39,10 +42,31 @@ function devConfig() {
   };
 }
 
+// After the build: per-page HTML, Markdown copies and llms.txt for crawlers and agents (#318).
+function agentFiles() {
+  let outDir;
+  return {
+    name: "agent-files",
+    apply: "build",
+    configResolved: (config) => {
+      outDir = config.build.outDir;
+    },
+    closeBundle: () => {
+      emit(outDir, ASSETS_BASE_URL);
+    },
+  };
+}
+
 export default defineConfig({
   root: fileURLToPath(new URL("./src", import.meta.url)),
   publicDir: fileURLToPath(new URL("./src/public", import.meta.url)),
-  plugins: [assetsBase(), vue(), vuetify({ autoImport: true }), devConfig()],
+  plugins: [
+    assetsBase(),
+    vue(),
+    vuetify({ autoImport: true }),
+    devConfig(),
+    agentFiles(),
+  ],
   build: {
     outDir: fileURLToPath(new URL("./dist", import.meta.url)),
     emptyOutDir: true,

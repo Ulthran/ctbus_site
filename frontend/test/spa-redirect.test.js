@@ -57,3 +57,25 @@ test("SPA_ROUTES covers every route in main.js", () => {
     );
   }
 });
+
+test("prerendered pages are served from their own file; other known routes keep the shell", () => {
+  const code = read("terraform/spa-redirect.js").replace(
+    'JSON.parse("[]")',
+    JSON.stringify(["/about", "/blog/ai-in-bioinformatics"])
+  );
+  const ctx = vm.createContext({});
+  vm.runInContext(code, ctx);
+  assert.equal(route(ctx, "/about"), "/about/index.html");
+  assert.equal(route(ctx, "/about/"), "/about/index.html");
+  assert.equal(
+    route(ctx, "/blog/ai-in-bioinformatics"),
+    "/blog/ai-in-bioinformatics/index.html"
+  );
+  // A draft post (not prerendered) still gets the SPA shell.
+  assert.equal(route(ctx, "/blog/vibe-bfx"), "/index.html");
+  assert.equal(route(ctx, "/nonexistent"), "/nonexistent");
+  assert.equal(
+    route(ctx, "/blog/ai-in-bioinformatics.md"),
+    "/blog/ai-in-bioinformatics.md"
+  );
+});
