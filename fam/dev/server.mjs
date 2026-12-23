@@ -60,7 +60,12 @@ const app = createApp({
   authOrigin: ORIGIN + "/_dev-login",
 });
 
-async function seed() {
+function putSync(key, text) {
+  fs.mkdirSync(path.dirname(file(key)), { recursive: true });
+  fs.writeFileSync(file(key), text);
+}
+
+function seed() {
   const samples = path.join(here, "../samples");
   for (const slug of fs.readdirSync(samples)) {
     if (fs.existsSync(file(`sites/${slug}/_site.json`))) continue;
@@ -87,15 +92,11 @@ async function seed() {
       created: 1,
       updated: Math.floor(Date.now() / 1000),
     };
-    for (const f of files)
-      await store.put(`sites/${slug}/${f.path}`, Buffer.from(f.content));
-    await store.put(
-      `sites/${slug}/_site.json`,
-      Buffer.from(JSON.stringify(meta))
-    );
+    for (const f of files) putSync(`sites/${slug}/${f.path}`, f.content);
+    putSync(`sites/${slug}/_site.json`, JSON.stringify(meta));
   }
 }
-await seed();
+seed();
 
 async function serve(req, res) {
   const url = new URL(req.url, ORIGIN);
