@@ -169,3 +169,19 @@ test("attached units sort under their leader", () => {
   };
   assert.deepStrictEqual(RC.groupOrder(list), [1, 0]);
 });
+
+test("legality: a unit cannot attach to a host that is itself attached", () => {
+  const list = {
+    detachment_id: "d1",
+    units: [
+      unit("1", "b", 1, { attached_to: "2" }),
+      unit("2", "a", 5, { attached_to: "3" }),
+      unit("3", "a", 5),
+    ],
+  };
+  const warns = RC.legalityWarnings(list, builder);
+  assert.ok(
+    warns.some((w) => /itself attached/.test(w)),
+    warns.join("|")
+  );
+});
