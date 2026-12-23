@@ -44,6 +44,7 @@ updates:
     directories:
       - /assets/terraform
       - /auth/terraform
+      - /fam/terraform
       - /frontend/terraform
       - /games
       - /jupyter
