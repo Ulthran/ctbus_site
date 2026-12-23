@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """One command to refresh all rules/data when Wahapedia or GW publish updates.
 
-  python3 -I refresh_rules.py            # check for updates, refetch what changed, rebuild, print what changed
-  python3 -I refresh_rules.py --force    # refetch every page regardless
-  python3 -I refresh_rules.py --publish  # also republish the site (with --mine)
+  python3 -E -s refresh_rules.py            # check for updates, refetch what changed, rebuild, print what changed
+  python3 -E -s refresh_rules.py --force    # refetch every page regardless
+  python3 -E -s refresh_rules.py --publish  # also republish the site (with --mine)
 
 Steps: (1) fetch.py: CSV export, skipped if Last_update is unchanged; (2) build_db.py when the CSVs changed;
 (3) kb_fetch.py: HTML pages (core rules + faction pages), refetched when the CSV export changed or --force
@@ -15,7 +15,8 @@ from pathlib import Path
 import paths
 H = Path(__file__).resolve().parent
 D = paths.DATA
-py = lambda *a: subprocess.run([sys.executable, "-I", str(H / a[0]), *a[1:]]).returncode  # nosec B603 - runs this repo's own scripts
+# -E -s ignore PYTHON* variables and user site-packages; running a script by path puts only its own directory on sys.path
+py = lambda *a: subprocess.run([sys.executable, "-E", "-s", str(H / a[0]), *a[1:]]).returncode  # nosec B603 - runs this repo's own scripts
 force = "--force" in sys.argv
 before = (D / "current" / "Last_update.csv").read_bytes() if (D / "current" / "Last_update.csv").exists() else b""
 if py("fetch.py", *(["--force"] if force else [])): sys.exit("fetch.py failed")

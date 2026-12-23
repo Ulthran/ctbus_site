@@ -5,7 +5,7 @@ Sources (all untrusted HTML/CSV, sanitized to a tag whitelist here):
   core      wahapedia-data/core-raw/core.html            -> kind core / hint
   army      wahapedia-data/factions-raw/<slug>.html      -> kind army   (faction Army Rules)
   detachment  wahapedia.db detachment_abilities          -> kind detachment
-Run: python3 -I kb_build.py [--no-assert]. Prints a diff against the previous build and fails loudly
+Run: python3 -E -s kb_build.py [--no-assert]. Prints a diff against the previous build and fails loudly
 (without replacing rules.jsonl) if sanity checks fail. Also writes army_rules.json for api.py.
 """
 import csv, hashlib, html as H, json, re, sqlite3, sys
