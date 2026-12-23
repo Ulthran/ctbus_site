@@ -1,9 +1,9 @@
 <script setup>
-/* global Plotly -- loaded from the CDN in index.html */
 import BlogHero from "../components/BlogHero.vue";
 import Paragraph from "../components/Paragraph.vue";
 import SectionTitle from "../components/SectionTitle.vue";
 import { onMounted, ref, watchEffect, reactive } from "vue";
+import { loadPlotly, loadMathJax } from "../lib/loadScript.js";
 const posts = window.posts;
 const slug = "comps";
 const info = posts[slug];
@@ -48,7 +48,8 @@ function toggleMG(key) {
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
+  const [Plotly, MathJax] = await Promise.all([loadPlotly(), loadMathJax()]);
   const n = 100;
   const dt = 0.015;
 
@@ -233,8 +234,8 @@ onMounted(() => {
     );
   });
 
-  if (window.MathJax && window.MathJax.typeset) {
-    window.MathJax.typeset();
+  if (MathJax && MathJax.typeset) {
+    MathJax.typeset();
   }
 });
 </script>

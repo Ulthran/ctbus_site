@@ -40,12 +40,13 @@ import SimplePage from "../components/SimplePage.vue";
 
       <h2 class="text-h6 font-weight-bold mt-4">Third-party libraries</h2>
       <p>
-        To display the public pages, your browser loads open-source libraries
-        (such as Vue, Vuetify, Font Awesome, Plotly, D3 and MathJax) from the
-        public content delivery networks jsDelivr, cdnjs, Plotly and unpkg.
-        Those services receive your IP address and browser details when your
-        browser fetches the files, as they would for any site that uses them.
-        They are governed by their own privacy policies.
+        Vue and Vuetify are served from this site. Your browser loads Font
+        Awesome (icons) from the content delivery network cdnjs on every page,
+        Prism (code highlighting) from jsDelivr on pages that show code, and
+        Plotly and MathJax from their content delivery networks on the one post
+        that uses them. Those services receive your IP address and browser
+        details when your browser fetches the files, as they would for any site
+        that uses them. They are governed by their own privacy policies.
       </p>
 
       <h2 class="text-h6 font-weight-bold mt-4">Sharing</h2>
