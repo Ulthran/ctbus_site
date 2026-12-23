@@ -22,6 +22,7 @@ ctbus_site/
 ├── jupyter/            # JupyterLite site
 ├── auth/               # Google sign-in service + CloudFront gate (applied by hand, see auth/README.md)
 ├── spotify/            # Lambda behind /music (credentials in SSM)
+├── wh40k/              # Private Warhammer 40k reference + roster builder (app/, lambda/, terraform/; behind the auth gate; applied and published by hand, see wh40k/README.md)
 ├── modules/            # Shared Terraform modules (security-headers)
 ├── ci/iam/             # Policies of the GitHub Actions deploy role (applied by hand)
 └── .github/workflows/  # CI per service area, plus ci-gate
@@ -94,6 +95,7 @@ Workflows run per service area on push/PR to `master` (they are path-filtered; `
 | `jupyter.yml` | `jupyter/`, `modules/` | Terraform fmt/validate; build and deploy the site |
 | `auth.yml` | `auth/` | Unit tests, Prettier, Terraform fmt/validate. **No deploy**: apply by hand |
 | `spotify.yml` | `spotify/` | Unit tests, Prettier, Terraform fmt/validate; deploy |
+| `wh40k.yml` | `wh40k/` | Python and Node tests, Prettier, Terraform fmt/validate. **No deploy**: the site is built from private data and applied by hand |
 | `ci-gate.yml` | Every PR | Waits for the other lint/check jobs on the commit; the required check for `master` |
 | `health-checks.yml` | Scheduled weekly | Broken links, critical docs |
 

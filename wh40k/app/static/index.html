@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WH40k</title><link rel="icon" type="image/svg+xml" href="favicon.svg">
+<style>
+:root{--bg:#14161a;--panel:#1d2025;--line:#333842;--fg:#e4e6ea;--dim:#9aa1ad;--acc:#c9a44c;--hd:#2a2f38}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,sans-serif;display:flex;flex-direction:column;height:100vh}
+#nav{display:flex;gap:18px;align-items:center;padding:8px 18px;background:var(--panel);border-bottom:1px solid var(--line)}#nav a{color:var(--fg);text-decoration:none}#nav a:hover{color:var(--acc)}#nav b{color:var(--acc)}#nav .dim{margin-left:auto;font-size:12px}#gs{background:var(--bg,#111);color:var(--fg);border:1px solid var(--line);border-radius:5px;padding:5px 9px;width:min(280px,30vw);font:inherit;font-size:13px}.pill{display:inline-block;padding:3px 12px;border:1px solid var(--line);border-radius:14px;margin:0 6px 6px 0;color:var(--fg);text-decoration:none}.pill.on{background:var(--acc);color:#000;border-color:var(--acc)}@keyframes fl{from{background:#5a4a00}to{background:transparent}}.flash{outline:2px solid var(--acc);animation:fl 3.5s}mark{background:#6a5a00;color:#fff;border-radius:2px}a[data-rule]{cursor:pointer;text-decoration:underline dotted}.rb ul{margin:4px 0 4px 18px}.rb table{border-collapse:collapse}.rb td,.rb th{border:1px solid var(--line);padding:2px 6px}@media(max-width:700px){#nav{gap:8px;flex-wrap:wrap}#nav .dim{display:none}#gs{width:100%;order:9}}
+#wrap{display:flex;flex:1;min-height:0}body.collapsed #side{display:none}
+.det td{background:var(--panel);padding:8px 14px}.det table{font-size:12px}.det .ab{margin:4px 0}.det .ab b{color:var(--acc)}tr.link .chev{color:var(--dim);display:inline-block;width:16px}
+.uname{font-size:19px;font-weight:700;color:#e8c46a;letter-spacing:.2px}tr.link td{background:#262b34;border-top:3px solid var(--acc);padding-top:8px;padding-bottom:8px}.det td{padding:10px 14px 16px}
+.pl{display:inline-block;padding:2px 10px;border-radius:10px;background:var(--hd);margin-right:6px}.alive{color:#6aa84f}.dead{color:#c0504d}.rl h3{margin:14px 0 4px;color:var(--acc)}.rl .t{border-left:3px solid var(--line);padding-left:10px;margin:6px 0}.rl ul{margin:2px 0 6px 18px;padding:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}.rc{display:block;color:var(--fg);text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px}.rc:hover{border-color:var(--acc)}.big{font-size:30px;color:var(--acc);font-weight:700}
+.kpis{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}.kpi{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 14px;min-width:90px}.kpi b{display:block;font-size:20px;color:var(--acc)}.kpi span{font-size:11px;color:var(--dim);text-transform:uppercase}
+.bar{display:flex;height:16px;border-radius:4px;overflow:hidden;margin:6px 0}.bar i{display:block}.chip{display:inline-block;padding:4px 12px;margin:3px;border:1px solid var(--line);border-radius:14px;cursor:pointer;background:var(--panel)}.chip.on{background:var(--acc);color:#111;border-color:var(--acc)}tr.link{cursor:pointer}tr.link:hover{background:var(--hd)}.warn{color:#e0a050}
+.sc{border-left:3px solid var(--acc)}.sc.core{border-left-color:#6a8fd8}
+#side{width:320px;border-right:1px solid var(--line);display:flex;flex-direction:column;background:var(--panel)}
+#side header{padding:10px;border-bottom:1px solid var(--line)}
+input,select{width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--line);padding:6px;margin-top:6px;border-radius:4px}
+#list{overflow:auto;flex:1}#list a{display:block;padding:6px 12px;color:var(--fg);text-decoration:none;border-bottom:1px solid var(--line)}
+#list a:hover{background:var(--hd)}#list small{color:var(--dim);float:right}
+#main{flex:1;overflow:auto;padding:18px 28px}
+h1{margin:0;color:var(--acc)}h2{border-bottom:1px solid var(--acc);color:var(--acc);font-size:15px;text-transform:uppercase;margin:18px 0 6px}
+table{border-collapse:collapse;width:100%;margin:4px 0}th,td{padding:4px 8px;text-align:left;border-bottom:1px solid var(--line)}th{background:var(--hd);font-size:12px;color:var(--dim)}
+.stats{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.stat{background:var(--hd);padding:4px 10px;text-align:center;border-radius:4px;min-width:48px}.stat b{display:block;font-size:17px}.stat span{font-size:11px;color:var(--dim)}
+.tip{border-bottom:1px dotted var(--acc);cursor:help}#tipbox{position:fixed;z-index:99;max-width:340px;background:#0e0e12;border:1px solid var(--acc);border-radius:5px;padding:8px 10px;font-size:13px;line-height:1.35;color:#ddd;box-shadow:0 4px 14px #000a;pointer-events:none;display:none}#tipbox b{color:var(--acc)}
+.kw{display:inline-block;background:var(--hd);border-radius:3px;padding:1px 7px;margin:2px;font-size:12px}.kw.f{color:var(--acc)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 12px;margin:8px 0}.dim{color:var(--dim)}
+.kwb{font-weight:bold;color:var(--acc)} a{color:var(--acc)}.pcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:10px 0}.pc{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px}.pc h3{margin:0 0 4px;color:var(--acc)}.pc .kpi b{font-size:26px}details.fold{background:var(--panel);border:1px solid var(--line);border-radius:6px;margin:10px 0;padding:6px 12px}details.fold>summary{cursor:pointer;color:var(--acc);font-weight:700;text-transform:uppercase;font-size:14px}
+.row{display:flex;gap:14px;flex-wrap:wrap}.row label{flex:1;min-width:180px}label{display:block;margin:6px 0;color:var(--dim);font-size:12px}label input,label select{color:var(--fg)}
+.warnbox{border-color:#a0562a;background:#2a1f18}.edbar{display:flex;gap:10px;align-items:center;margin:10px 0;flex-wrap:wrap}
+button,.btn{background:var(--hd);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:5px 12px;cursor:pointer;text-decoration:none;font:inherit}button:disabled{opacity:.4;cursor:default}button.primary,.btn{border-color:var(--acc);color:var(--acc)}
+.pickrow{padding:3px 0;border-bottom:1px solid var(--line)}.pickrow a{text-decoration:none;font-weight:600}
+</style></head><body>
+<nav id="nav"><button id="sbtn" title="Toggle library sidebar" style="background:none;border:1px solid var(--line);color:var(--fg);border-radius:4px;cursor:pointer" onclick="toggleSide()">☰</button><b>Warhammer Ref</b><a href="#/">Armies</a><a href="#/rosters">Rosters</a><a href="#/games">Games</a><a href="#/stratagems">Stratagems</a><a href="#/library">Library</a><input id="gs" type="search" placeholder="Search rules, units, stratagems…  ( / )" autocomplete="off"><span class="dim" id="meta"></span></nav>
+<div id="wrap"><div id="side"><header>
+<select id="mode"><option value="datasheets">Datasheets</option><option value="stratagems">Stratagems</option><option value="detachments">Detachments</option></select>
+<select id="faction"><option value="">All factions</option></select>
+<input id="q" placeholder="Search…" autofocus></header><div id="list"></div></div>
+<div id="main"><p class="dim">Pick something on the left. Data courtesy of <a href="https://wahapedia.ru">Wahapedia</a>.</p></div>
+</div>
+<script src="static/rostercalc.js"></script>
+<script src="static/builder.js"></script>
+<script>
+const $=s=>document.querySelector(s), j=u=>window.SHIM?window.SHIM(u):fetch(u).then(r=>r.json()), esc=s=>(s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+let factions={};
+async function init(){
+  const m=await j('/api/meta'); $('#meta').textContent=(m.ruleset?m.ruleset.label:'data '+m.last_update.slice(0,10))+' · powered by Wahapedia';
+  for(const f of await j('/api/factions')){factions[f.id]=f.name;$('#faction').add(new Option(`${f.name} (${f.datasheets})`,f.id))}
+  try{GL=await j('/api/glossary')}catch(e){}
+  list(); route();
+}
+let t; for(const e of ['#q','#mode','#faction']) $(e).addEventListener('input',()=>{clearTimeout(t);t=setTimeout(list,150)});
+async function list(){
+  const mode=$('#mode').value,p=new URLSearchParams({q:$('#q').value,faction:$('#faction').value});
+  const rows=await j(`/api/${mode}?`+p);
+  $('#list').innerHTML=rows.map(r=>`<a href="#/${mode}/${r.id}">${esc(r.name)}<small>${esc(mode=='datasheets'?r.role:mode=='stratagems'?(r.detachment||r.type||''):'')}</small></a>`).join('')||'<p class=dim style="padding:12px">No results</p>';
+}
+const strat=s=>`<div class=card><b>${esc(s.name)}</b> <span class=dim>· ${s.cp_cost}CP · ${esc(s.type)} · ${esc(s.phase)}</span><div>${s.description}</div></div>`;
+const enh=e=>`<div class=card><b>${esc(e.name)}</b> <span class=dim>· ${e.cost} pts</span><div>${e.description}</div></div>`;
+async function datasheet(id){
+  const d=await j('/api/datasheets/'+id), M=d.models;
+  const kw=d.keywords.filter(k=>k.keyword).map(k=>kwSpan(k.keyword,k.is_faction_keyword=='true',d.name,d.faction_id)).join('');
+  const wtab=t=>{const w=d.weapons.filter(x=>x.type==t);return w.length?`<table><tr><th>${t} weapons<th>Range<th>A<th>${t=='Ranged'?'BS':'WS'}<th>S<th>AP<th>D<th>Abilities</tr>`+
+    w.map(x=>`<tr><td>${esc(x.name)}<td>${esc(x.range)}<td>${x.dice?esc(x.dice)+'/':''}${esc(x.A)}<td>${esc(x.BS_WS)}+<td>${esc(x.S)}<td>${esc(x.AP)}<td>${esc(x.D)}<td class=dim>${wkw(x.description)}`).join('')+'</table>':''};
+  $('#main').innerHTML=`<h1>${esc(d.name)}</h1><div class=dim>${esc(d.faction)} · ${esc(d.role)}${d.virtual=='true'?' · virtual':''} · <a href="${d.link}" target=_blank>wahapedia</a></div>
+  ${M.map(m=>`<div class=stats><div class=stat><span>${esc(m.name)}</span></div>${[['M',m.M],['T',m.T],['Sv',m.Sv],['W',m.W],['Ld',m.Ld],['OC',m.OC]].filter(x=>x[1]).map(([k,v])=>`<div class=stat><span>${k}</span><b>${esc(v)}</b></div>`).join('')}<div class=stat><span>Inv</span><b>${invCell(m,d.abilities.filter(a=>!a.model||a.model==m.name))}</b></div></div>`).join('')}
+  ${wtab('Ranged')}${wtab('Melee')}
+  <h2>Abilities</h2>${d.abilities.map(a=>`<p><b>${esc(a.name)}${a.parameter?' '+esc(a.parameter):''}</b> <span class=dim>(${esc(a.type)})</span><br>${a.description||''}</p>`).join('')||'—'}
+  <h2>Composition & points</h2>${d.composition.map(c=>`<div>${esc(c.description)}</div>`).join('')}<table>${d.points.map(p=>`<tr><td>${esc(p.label)}<td>${p.cost} pts${p.later.length?` <span class=dim>· ${p.later.map(l=>`copy ${l[0]}+: ${l[1]}`).join(', ')}</span>`:''}`).join('')}${(d.upgrades||[]).map(u=>`<tr><td class=dim>${esc(u.label)}<td class=dim>+${u.cost} pts`).join('')}</table>
+  ${d.options.length?`<h2>Wargear options</h2>`+d.options.map(o=>`<div>${esc(o.button)} ${o.description}</div>`).join(''):''}
+  ${d.can_lead.length?`<h2>Can lead</h2>`+d.can_lead.map(l=>`<a href="#/datasheets/${l.id}">${esc(l.name)}</a>`).join(', '):''}
+  ${d.led_by.length?`<h2>Led by</h2>`+d.led_by.map(l=>`<a href="#/datasheets/${l.id}">${esc(l.name)}</a>`).join(', '):''}
+  <h2>Keywords</h2>${kw}
+  ${d.stratagems.length?`<h2>Stratagems</h2>`+d.stratagems.map(strat).join(''):''}
+  ${d.enhancements.length?`<h2>Enhancements</h2>`+d.enhancements.map(enh).join(''):''}
+  <p class=dim>Points match the Munitorum Field Manual as of the data date above (Wahapedia 11th-edition export). “copy 2+” is the price for the 2nd and later units of this datasheet in one army.</p>`;
+}
+// invulnerable save: datasheet value plus any ability that grants one (e.g. Lychguard Dispersion Shield)
+function invInfo(p,abs){
+  const base=(p&&p.inv_sv&&p.inv_sv!='-')?p.inv_sv.replace(/\+$/,'')+'+':'', tips=[]; let v=base;
+  if(base&&p.inv_sv_descr) tips.push(String(p.inv_sv_descr).replace(/^\*\s*/,''));
+  for(const a of abs||[]){ if(a.type=='Core') continue;
+    const tx=String(a.description||'').replace(/<[^>]+>/g,''), m=/(\d)\+\s*invulnerable save/i.exec(tx);
+    if(m){ if(!v) v=m[1]+'+'; tips.push(a.name+': '+tx.trim()); } }
+  return {v:v||'—', tip:tips.join(' | '), mark:tips.length?'*':''};
+}
+const invCell=(p,abs)=>{const i=invInfo(p,abs);return `<span ${i.tip?`class=tip data-tt="Invulnerable save" data-tip="${esc(i.tip).replace(/"/g,'&quot;')}"`:''}>${i.v}${i.mark}</span>`};
+async function detachment(id){
+  const d=await j('/api/detachments/'+id);
+  $('#main').innerHTML=`<h1>${esc(d.name)}</h1><div class=dim>${esc(factions[d.faction_id]||'')}</div><div>${d.legend||''}</div>
+  <h2>Detachment rules</h2>${d.abilities.map(a=>`<div class=card><b>${esc(a.name)}</b><div>${a.description}</div></div>`).join('')}
+  <h2>Enhancements</h2>${d.enhancements.map(enh).join('')}<h2>Stratagems</h2>${d.stratagems.map(strat).join('')}`;
+}
+async function stratagem(id){
+  const s=await j('/api/stratagems/'+id); $('#main').innerHTML=s?strat(s):'Not found';
+}
+
+// ---------------- rosters
+const COLORS=['#c9a44c','#6a8fd8','#c0504d','#6aa84f','#8e7cc3','#e69138','#45818e','#999'];
+const kpi=(l,v)=>`<div class=kpi><b>${v}</b><span>${l}</span></div>`;
+const ptsCell=u=>`${u.points}${u.approx?' <span class=warn title="not a legal unit size; pro-rated">≈</span>':''}`;
+// ---------------- keyword tooltips
+const WGLOSS={
+ 'assault':"Can be shot even if the unit Advanced this turn.",
+ 'heavy':"+1 to Hit if the unit did not move this turn (Remained Stationary).",
+ 'rapid fire':"Makes X extra attacks when the target is within half range.",
+ 'pistol':"Can be shot while the unit is in Engagement Range, but only at an enemy unit it is engaged with. A unit that shoots Pistols can't shoot its other weapons (except at those targets with other Pistols).",
+ 'blast':"+1 attack for every 5 models in the target unit (rounded down). Can't be used against a target within Engagement Range of friendly units.",
+ 'torrent':"Automatically hits the target.",
+ 'twin-linked':"Re-roll Wound rolls with this weapon.",
+ 'ignores cover':"The target gets no benefit of Cover against these attacks.",
+ 'indirect fire':"Can target units that aren't visible. If it does, subtract 1 from Hit rolls and the target has the benefit of Cover.",
+ 'precision':"If the target is an Attached unit, successful wounds can be allocated to a visible Character model in it instead of the bodyguard.",
+ 'psychic':"This is a Psychic attack (some abilities and saves care about that).",
+ 'hazardous':"After the unit shoots or fights with this weapon, roll a D6 for each Hazardous weapon used; on a 1 that model is destroyed (a Character, Monster or Vehicle instead suffers 3 mortal wounds).",
+ 'lethal hits':"A Critical Hit (unmodified 6 to Hit) automatically wounds the target.",
+ 'sustained hits':"A Critical Hit (unmodified 6 to Hit) scores X additional hits.",
+ 'devastating wounds':"A Critical Wound (unmodified 6 to Wound) is not saved against; it inflicts mortal wounds equal to the weapon's Damage.",
+ 'extra attacks':"These attacks are made in addition to the unit's attacks with its other weapons, and can't be replaced by choosing another weapon.",
+ 'melta':"Within half range, the attack's Damage is increased by X.",
+ 'lance':"+1 to Wound if the bearer's unit made a Charge move this turn.",
+ 'one shot':"Can only be used once per battle.",
+ 'conversion':"Critical Hit on an unmodified 4+ if the target is more than 12\" away.",
+ 'anti-':"Against targets with the keyword, an unmodified Wound roll of the stated value or higher is a Critical Wound.",
+};
+let GL={rules:{},keyword_usage:{}};
+const MINE="Quick summary (not Wahapedia text): ";
+function wtip(name){
+  const n=name.toLowerCase().trim().replace(/\s*(\d+\+?|d\d|\d*d\d(\+\d)?)\s*$/,'');
+  const w=GL.rules[n]||(n.startsWith('anti-')&&GL.rules['anti']);
+  if(w) return w.text;
+  const k=Object.keys(WGLOSS).find(k=>k==n||(k=='anti-'&&n.startsWith('anti-')));
+  return k?MINE+WGLOSS[k]:null;
+}
+const wkw=d=>!d?'':d.split(',').map(x=>{x=x.trim();const t=wtip(x);return t?`<span class=tip data-tip="${esc(t).replace(/"/g,'&quot;')}" data-tt="${esc(x)}">${esc(x)}</span>`:esc(x)}).join(', ');
+
+const KGLOSS={
+ 'infantry':"Foot troops. Targeted by Anti-Infantry weapons, and uses terrain differently from Vehicles and Monsters.",
+ 'vehicle':"Targeted by Anti-Vehicle weapons. A Vehicle can shoot while in Engagement Range of enemies (with -1 to Hit when it targets them).",
+ 'monster':"Targeted by Anti-Monster weapons. A Monster can shoot while in Engagement Range of enemies (with -1 to Hit when it targets them).",
+ 'character':"Can lead a unit if its Leader ability allows; targeted by Anti-Character weapons and by Precision.",
+ 'epic hero':"A named character: only one per army, and it can't take an Enhancement.",
+ 'battleline':"Core troops. Up to 6 of the same Battleline datasheet may be taken instead of 3.",
+ 'dedicated transport':"A Transport bought for a specific unit; up to 6 may be taken instead of 3.",
+ 'transport':"Carries embarked models (see its Transport ability for capacity and allowed keywords).",
+ 'fly':"Moves over enemy models and terrain when it moves; targeted by Anti-Fly weapons.",
+ 'aircraft':"A fast flyer. Can only be charged by units that Fly, and is targeted by only some weapons.",
+ 'walker':"Moves on legs (Dreadnoughts, Dreadknights and the like); targeted by Anti-Walker weapons. No general rules of its own.",
+ 'titanic':"Gigantic models. They see over other models, and some terrain and ability effects treat them differently.",
+ 'towering':"A very tall model; visibility and Cover rules treat it specially (see the core rules).",
+ 'mounted':"Cavalry or bike units; terrain and detachment rules sometimes treat them differently from Infantry.",
+ 'beasts':"Animals and creatures; some terrain and detachment rules treat them like Infantry.",
+ 'swarm':"A mass of tiny creatures; some terrain and detachment rules treat them differently.",
+ 'psyker':"Can make Psychic attacks and is targeted by Anti-Psyker weapons.",
+ 'grenades':"Can use the GRENADE Stratagem (1CP, Shooting phase): pick an enemy within 8\" and roll 6 D6; each 4+ is a mortal wound.",
+ 'smoke':"Can use the SMOKESCREEN Stratagem (1CP): until the end of the phase, the unit has the Benefit of Cover and Stealth.",
+ 'fortification':"Static terrain-like unit; it never moves and has special targeting and deployment rules.",
+ 'squadron':"A unit of several Vehicles or Monsters that can have different numbers of models.",
+ 'artillery':"Large guns, often crewed; special rules vary by datasheet.",
+ 'jump pack':"Equipped with jump packs; some abilities and Stratagems affect Jump Pack units.",
+ 'terminator':"Heavily armoured; some abilities and Stratagems affect Terminator units.",
+ 'daemon':"A warp entity; some rules (and Daemon-hunting weapons, Anti-Daemon) key off this.",
+ 'chaos':"Allied to the Dark Gods; marks Chaos units for rules and Stratagems that target Chaos.",
+ 'imperium':"Servants of the Emperor; marks Imperium units for rules that target the Imperium.",
+ 'undivided':"Chaos Undivided: devoted to no single god.",
+ 'khorne':"Dedicated to Khorne, the Blood God.", 'nurgle':"Dedicated to Nurgle, the Plague Father.",
+ 'tzeentch':"Dedicated to Tzeentch, the Changer of Ways.", 'slaanesh':"Dedicated to Slaanesh, the Prince of Pleasure.",
+ 'destroyer cult':"Necron Destroyer Cult units: the Cursed Legion detachment rule (Cold Fervour: +2 Strength) and several Stratagems (Image of Death, Driven to Butchery, Mortis Protocols) key off them.",
+ 'cryptek':"A Necron Cryptek; a Cryptek leader can join a unit even if a Noble or Royal Warden already leads it.",
+ 'noble':"A Necron Noble (Overlord/Lord); a Cryptek may be attached to a unit that a Noble already leads.",
+ 'overlord':"A Necron Overlord leader.", 'lord':"A Necron Lord leader.",
+};
+function ktip(k,isFac,dsName,fac){
+  const n=(k||'').toLowerCase().trim(), parts=[];
+  if(KGLOSS[n]) parts.push(MINE+KGLOSS[n]);
+  else if(isFac) parts.push('Faction keyword.');
+  else if(dsName&&n==dsName.toLowerCase()) parts.push("This unit's own name used as a keyword.");
+  const u=(GL.keyword_usage||{})[n]||{}, mine=fac&&u[fac]||[], tot=Object.values(u).reduce((a,b)=>a+b.length,0);
+  const names=mine.length?mine:null;
+  if(names) parts.push(`The ${k.toUpperCase()} keyword is used in ${names.length} datasheet${names.length>1?'s':''} of this faction: ${names.slice(0,14).join(', ')}${names.length>14?', …':''}.`);
+  else if(tot) parts.push(`The ${k.toUpperCase()} keyword is used in ${tot} datasheets across the game.`);
+  return parts.join(' ')||`Keyword: ${k}.`;
+}
+const kwSpan=(k,isFac,dsName,fac)=>`<span class="kw tip ${isFac?'f':''}" data-tt="${esc(k).replace(/"/g,'&quot;')}" data-tip="${esc(ktip(k,isFac,dsName,fac)).replace(/"/g,'&quot;')}">${esc(k)}</span>`;
+function coreTip(a){
+  const e=document.createElement('div'); e.innerHTML=a.description||'';
+  e.querySelectorAll('.abName,.stratLegend2,.ShowFluff').forEach(n=>n.remove());
+  return e.textContent.replace(/\s+/g,' ').trim();
+}
+(function(){
+  const box=document.createElement('div'); box.id='tipbox'; document.body.appendChild(box);
+  const show=el=>{box.innerHTML=`<b>${esc(el.dataset.tt||'')}</b><br>${esc(el.dataset.tip)}`;box.style.display='block';const r=el.getBoundingClientRect();
+    box.style.left=Math.max(6,Math.min(r.left,innerWidth-box.offsetWidth-6))+'px';box.style.top=(r.bottom+6+box.offsetHeight>innerHeight?r.top-box.offsetHeight-6:r.bottom+6)+'px'};
+  document.addEventListener('mouseover',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(t)show(t)});
+  document.addEventListener('mouseout',e=>{if(e.target.closest&&e.target.closest('[data-tip]'))box.style.display='none'});
+  document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(t)show(t);else box.style.display='none'});
+})();
+function toggleRow(i){const d=$('#d'+i),o=d.style.display=='none';d.style.display=o?'':'none';$('#ch'+i).textContent=o?'▾':'▸'}
+function expandAll(){const rows=[...document.querySelectorAll('tr.det')],open=rows.some(r=>r.style.display=='none');rows.forEach((r,i)=>{r.style.display=open?'':'none';$('#ch'+i).textContent=open?'▾':'▸'})}
+const brief=d=>(d||'').replace(/(<br\s*\/?>|\s)*(<[^>]*>)*\s*Example:[\s\S]*$/i,'');
+function unitDetail(u,rid){
+  const wt=t=>{const w=u.weapons.filter(x=>x.type==t);return w.length?`<table><tr><th>${t}<th>Rng<th>A<th>${t=='Ranged'?'BS':'WS'}<th>S<th>AP<th>D<th>Keywords</tr>`+w.map(x=>`<tr><td>${esc(x.name)}<td>${x.type=='Melee'?'—':esc(x.range)+'"'}<td>${x.dice?esc(x.dice)+'/':''}${esc(x.A)}<td>${esc(x.BS_WS)}${/^\d/.test(x.BS_WS)?'+':''}<td>${esc(x.S)}<td>${esc(x.AP)}<td>${esc(x.D)}<td class=dim>${wkw(x.description)}`).join('')+'</table>':''};
+  const all=u.abilities.filter(a=>a.description||a.name), core=all.filter(a=>a.type=='Core'), ab=all.filter(a=>a.type!='Core');
+  return wt('Ranged')+wt('Melee')+((u.keywords||[]).length?`<div class=ab><b>Keywords:</b> ${u.keywords.filter(Boolean).map(k=>kwSpan(k,false,u.name,u.faction_id)).join('')}</div>`:'')+(core.length?`<div class=ab><b>Core:</b> ${core.map(a=>{const tx=coreTip(a);return `<span class="kw${tx?' tip':''}" ${tx?`data-tt="${esc(a.name+(a.parameter?' '+a.parameter:'')).replace(/"/g,'&quot;')}" data-tip="${esc(tx).replace(/"/g,'&quot;')}"`:''}>${esc(a.name)}${a.parameter?' '+esc(a.parameter):''}</span>`}).join('')}</div>`:'')+(ab.length?ab.map(a=>`<div class=ab><b>${esc(a.name)}${a.parameter?' '+esc(a.parameter):''}</b> <span class=dim>(${esc(a.type)}${a.model?', '+esc(a.model):''})</span> ${brief(a.description)}</div>`).join(''):'')
+   +(u.enhancement?`<div class=ab><b>${esc(u.enhancement)}</b> <span class=dim>(enhancement, +${u.enhancement_points})</span> ${u.enhancement_text||''}</div>`:'')
+   +`<div class=ab><a href="#/roster/${rid}/${u.datasheet_id}">Full datasheet →</a></div>`;
+}
+// ---------------- stratagems
+const PHASES=['Command','Movement','Shooting','Charge','Fight'];
+let sf={roster:'',det:'',phase:'',turn:''};
+async function stratagems(rid){
+  let rs=[]; try{rs=(await wlist('list')).map(l=>({id:l.id,name:(l.body.player?l.body.player+' · ':'')+l.body.name,faction_id:l.body.faction_id,detachment_id:l.body.detachment_id,detachment:l.body.detachment}))}catch(e){}
+  if(!rs.length){$('#main').innerHTML='<h1>Stratagems</h1><p class=dim>No lists yet, so there is nothing to filter. Browse stratagems in the Library (☰).</p>';return}
+  if(rid) sf={roster:rid,det:'',phase:sf.phase,turn:sf.turn}; if(!sf.roster) sf.roster=rs[0].id;
+  const r=rs.find(x=>x.id==sf.roster), dets=await j(`/api/factions/${r.faction_id}/detachments`);
+  const full=r; const cur=sf.det||full.detachment_id||'';
+  const p=new URLSearchParams({detachment_id:cur,phase:sf.phase,turn:sf.turn});
+  const list=await j('/api/stratagems-for?'+p);
+  const chip=(k,v,l)=>`<span class="chip ${sf[k]==v?'on':''}" onclick="sf.${k}='${v}';stratagems()">${l}</span>`;
+  $('#main').innerHTML=`<h1>Stratagems</h1>
+  <div>${rs.map(x=>chip('roster',x.id,esc(x.name))).join('').replace(/sf\.roster='([^']*)'/g,(m,id)=>`sf.roster='${id}';sf.det=''`)}</div>
+  <div style="margin:6px 3px">Detachment: <select style="width:auto" onchange="sf.det=this.value;stratagems()"><option value="">${full.detachment_id?'(roster default)':'— none —'}</option>${dets.map(d=>`<option value="${d.id}" ${d.id==cur?'selected':''}>${esc(d.name)}</option>`).join('')}</select>
+   </div>
+  <div>${chip('phase','','Any phase')}${PHASES.map(p=>chip('phase',p,p)).join('')} &nbsp; ${chip('turn','','Either turn')}${chip('turn','Your','Your turn')}${chip('turn','Opponent','Opponent’s turn')}</div>
+  <p class=dim>${list.length} stratagems (blue = core, gold = detachment)</p>
+  ${list.map(s=>`<div class="card sc ${s.scope=='core'?'core':''}"><b>${esc(s.name)}</b> <span class=dim>· ${s.cp_cost}CP · ${esc(s.type)} · ${esc(s.turn)} · ${esc(s.phase)}</span><div>${s.description}</div></div>`).join('')}`;
+}
+// ---------------- games
+async function games(){
+  const gs=await j('/api/games');
+  const up=await upcomingHtml(new Set(gs.map(g=>g.dir)));
+  if(!gs.length){$('#main').innerHTML='<h1>Games</h1>'+up+'<p class=dim>No played games published yet.</p>';return}
+  $('#main').innerHTML='<h1>Games</h1>'+up+'<h2>Played</h2><div class=grid>'+gs.map(g=>`<a class=rc href="#/games/${g.dir}"><div class=dim>${esc(g.date)}</div><div><b>${esc(g.scenario)}</b></div><div class=dim>${esc(g.status||'')}</div>
+   <div style="margin-top:6px">${Object.entries(g.vp||{}).map(([p,v])=>`<span class=pl>${esc(p)} <b>${v} VP</b></span>`).join('')}</div><div class=dim>${esc(g.result||'')}</div></a>`).join('')+'</div>';
+}
+const md=t=>esc(t).replace(/^### (.*)$/gm,'<h3>$1</h3>').replace(/^## (.*)$/gm,'<h2>$1</h2>').replace(/^# (.*)$/gm,'<h1>$1</h1>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<i>$1</i>').replace(/^---$/gm,'<hr>').replace(/\n\n/g,'<br><br>');
+const val=v=>v==null?'—':typeof v=='object'?(Array.isArray(v)?v.map(val).join('; '):Object.entries(v).map(([k,x])=>`${esc(k)}: ${val(x)}`).join(', ')):esc(String(v));
+function turnHtml(t){
+  let h='';
+  if((t.stratagems||[]).length) h+='<b>Stratagems</b><ul>'+t.stratagems.map(s=>`<li>${esc(s.name)} <span class=dim>(${s.cost}CP${s.phase?', '+esc(s.phase):''})</span> ${esc(s.target||'')}</li>`).join('')+'</ul>';
+  if((t.abilities_used||[]).length) h+='<b>Abilities</b><ul>'+t.abilities_used.map(a=>`<li>${esc(a.name)} <span class=dim>${esc(a.unit||'')} ${esc(a.phase||'')}</span> ${esc(a.result||'')}</li>`).join('')+'</ul>';
+  if((t.kills||[]).length) h+='<b>Kills</b><ul>'+t.kills.map(k=>`<li>${esc(k.attacker_unit)} → ${esc(k.target_unit)} <span class=dim>(${esc(k.target_owner||'')})</span> × <b>${k.models_killed}</b> ${k.pts!=null?`<span class=dim>${k.pts} pts</span>`:''}${k.notes?' '+esc(k.notes):''}</li>`).join('')+'</ul>';
+  for(const [k,v] of Object.entries(t)) if(!['stratagems','abilities_used','kills'].includes(k)&&v!=null&&!(Array.isArray(v)&&!v.length)) h+=`<div><span class=dim>${esc(k.replace(/_/g,' '))}:</span> ${val(v)}</div>`;
+  return h||'<span class=dim>nothing logged</span>';
+}
+function storyHtml(g){
+  const m=g.meta, st=g.state, r=m.rules||{}, ph=r.phases||m.phases||[], sh=r.shared_mission_rules||{};
+  if(!m.story&&!ph.length&&!Object.keys(sh).length&&!(m.open_decisions||[]).length) return '';
+  const li=a=>'<ul>'+a.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>';
+  const card=(t,b)=>`<div class=t><span class=pl>${esc(t)}</span>${b}</div>`;
+  let h='';
+  if(m.story) h+=`<div class=t style="border-left:3px solid #e8c46a"><i>${esc(m.story)}</i></div>`;
+  if(st.beacons) h+=`<div class=kpis>${kpi('Beacons taken',st.beacons.captured??0)}</div>`;
+  if(ph.length) h+='<h3>Phases</h3>'+ph.map(p=>card(`${p.id}. ${p.name} (${p.rounds})`,`<div>${esc(p.rules)}</div>${p.advances_to_2_when?`<div class=dim>→ Phase 2 when: ${esc(p.advances_to_2_when)}</div>`:''}${p.advances_to_3_when?`<div class=dim>→ Phase 3 when: ${esc(p.advances_to_3_when)}</div>`:''}`)).join('');
+  if(sh.ammentar_madness) h+=card('Ammentar\'s Madness',esc(sh.ammentar_madness));
+  const kvl=o=>'<ul>'+Object.entries(o).map(([k,v])=>`<li><b>${esc(k.replace(/_/g,' '))}:</b> ${esc(v)}</li>`).join('')+'</ul>';
+  if(r.round_structure) h+=card('Table, turns &amp; control',kvl(r.round_structure));
+  if(sh.central_objective) h+=card('Central objective',kvl(sh.central_objective));
+  if(sh.beacons) h+=card('Tau beacons',kvl(sh.beacons));
+  if(sh.kill_vp) h+=card('Kill VP',kvl(sh.kill_vp));
+  if(sh.cp_cap_house_rule) h+=card('CP cap',esc(sh.cp_cap_house_rule));
+  if((m.house_rules_acknowledged||[]).length) h+=card('House rules agreed',li(m.house_rules_acknowledged));
+  if((m.open_decisions||[]).length) h+=card('Open decisions',li(m.open_decisions));
+  if(m.total_rounds) h+=`<div class=dim>${m.total_rounds} rounds planned. ${esc(m.total_rounds_note||'')}</div>`;
+  return `<details class=fold><summary>Story &amp; Mission rules</summary>${h}</details>`;
+}
+async function game(dir){
+  const {game:g,armies,summary,events}=await j('/api/games/'+dir), st=g.state, players=Object.keys(st.cp||{});
+  const rosterRows=p=>{
+    const kv=(st.units||g.meta.kill_values||{})[p]||{}, alive=(st.models_alive||{})[p]||{}, ros=(armies[p]||{}).units||[];
+    return Object.keys(kv).length?Object.entries(kv).map(([n,v])=>({n,start:v.models,pts:v.pts,ppm:v.pts_per_model,now:alive[n]??v.models})):ros.map(u=>({n:u.name,start:u.models,pts:u.points,ppm:u.points/u.models,now:alive[u.name]??u.models}));
+  };
+  const nm=u=>{const k=(g.meta.nicknames||{})[u];return k?u.replace(/ \(\d+\)$/,'')+' '+k:u};
+  const led=u=>{const f=Object.values(g.meta.attachments||{}).find(f=>f.units[0]===u);return f?' + '+f.units.slice(1).join(', '):''};
+  const tally=p=>{
+    const rows=rosterRows(p), a=armies[p]||{}, tot=rows.reduce((x,r)=>x+r.start,0), now=rows.reduce((x,r)=>x+r.now,0);
+    const pts=rows.reduce((x,r)=>x+r.pts,0), left=Math.round(rows.reduce((x,r)=>x+r.ppm*r.now,0)), ua=rows.filter(r=>r.now>0).length;
+    return `<div class=pc><h3>${esc(p)} <span class=dim style="font-weight:400">${esc(a.faction||'')}</span></h3>
+      <div class=kpis>${kpi('VP',st.vp[p])}${kpi('CP',st.cp[p])}</div>${st.kill_pts?`<div class=dim>VP: ${st.vp_objective[p]} objective/beacons + ${st.kill_vp[p]} kills (${Math.round(st.kill_pts[p])} pts destroyed)</div>`:''}${(st.kill_unassigned||[]).filter(u=>u.owner==p).map(u=>`<div class=warn>${esc(u.unit)}: ${u.models_lost} models lost (${u.pts} pts) — no killer recorded yet</div>`).join('')}
+      <div class=dim>Units ${ua}/${rows.length} · Models ${now}/${tot}</div><div class=dim>Points left ${left}/${pts}</div>${(()=>{const dm=(st.damage||{})[p]||{}, hurt=rows.filter(r=>r.now>0&&(r.now<r.start||dm[r.n])), lost=rows.filter(r=>r.now<=0);
+        return (hurt.length?`<div class=warn>Hurt: ${hurt.map(r=>esc(nm(r.n))+' ('+r.now+'/'+r.start+(dm[r.n]?'; '+esc(dm[r.n]):'')+')').join(', ')}</div>`:'')+(lost.length?`<div class=dim>Destroyed: ${lost.map(r=>esc(nm(r.n))).join(', ')}</div>`:'');})()}
+      <div class=bar><i style="width:${pts?100*left/pts:0}%;background:#6aa84f"></i><i style="flex:1;background:#4a2a2a"></i></div></div>`;
+  };
+  const armyHtml=p=>{
+    const a=armies[p]||{};
+    return `<details class=fold><summary>${esc(p)} roster <span class=dim style="text-transform:none">${esc(a.faction||'')} ${a.detachment?'· '+esc(a.detachment):''} ${a.total_points?'· '+a.total_points+' pts':''}</span></summary>
+    <table><tr><th>Unit<th>Alive / start<th>Pts</tr>${rosterRows(p).map(r=>`<tr><td>${esc(nm(r.n)+led(r.n))}<td class="${r.now==0?'dead':r.now<r.start?'warn':'alive'}">${r.now} / ${r.start}<td>${r.pts}`).join('')}</table></details>`;
+  };
+  const rounds=(g.rounds||[]).slice().reverse().map(r=>`<div class=rl><h3>Round ${r.round} ${r.status?`<span class=dim>${esc(r.status)}</span>`:''}</h3>
+    ${Object.entries(r.turns||{}).map(([p,t])=>`<div class=t><span class=pl>${esc(p)}</span>${turnHtml(t)}</div>`).join('')}
+    ${r.end_of_round?`<div class=t><span class=pl>End of round</span>${turnHtml(r.end_of_round)}</div>`:''}</div>`).join('');
+  // rounds without a hand-written entry are built straight from the event log
+  const told=new Set((g.rounds||[]).map(r=>r.round)), live=(events||[]).filter(e=>!e.void&&!told.has(e.round)&&!['set','void','credit','status','round','turn'].includes(e.type)&&!/damage cleared$/.test(e.text));
+  const derived=[...new Set(live.map(e=>e.round))].sort((x,y)=>y-x).map(n=>{const ev=live.filter(e=>e.round===n);
+    return `<div class=rl><h3>Round ${n}</h3>${[...new Set(ev.map(e=>e.turn||''))].map(t=>`<div class=t><span class=pl>${esc(t||'Events')}</span><ul>${ev.filter(e=>(e.turn||'')===t).map(e=>`<li>${esc(e.text)}`).join('')}</ul></div>`).join('')}</div>`;}).join('');
+  $('#main').innerHTML=`<p><a href="#/games">← Games</a></p><h1>${esc(g.meta.scenario)}</h1><div class=dim>${esc(g.meta.date)} · ${g.meta.ruleset?'Points and stats: '+esc(g.meta.ruleset):'Points and stats as recorded at the time (edition and revision not recorded)'} · <b>Round ${st.round}</b> · ${esc(st.round_status||'')}${st.beacons?` · Beacons taken: ${st.beacons.captured??0}`:''}</div>
+   <div style="margin:8px 0"><b>${esc(g.meta.result||'')}</b></div>
+   <div class=pcs>${players.map(tally).join('')}</div>
+   <h2>Round log</h2>${(derived+rounds)||'<p class=dim>No rounds played yet.</p>'}
+   ${(events||[]).length?`<details class=fold><summary>Event log (${events.length})</summary><div>${events.slice().reverse().map(e=>`<div class=${e.void?'dim':''} style="${e.void?'text-decoration:line-through':''}"><span class=dim>#${e.id} R${e.round??'?'}</span> ${esc(e.text)}</div>`).join('')}</div></details>`:''}
+   <div id=gl></div>
+   ${storyHtml(g)}${players.map(armyHtml).join('')}${summary?`<h2>Summary</h2><div>${md(summary)}</div>`:''}`;
+  fillGameLists(dir,'#gl',true);
+}
+
+// ---------------- rules library + global search
+let RM=null, RLIST=null, SIDX=null;
+const rlist=async()=>RLIST||(RLIST=await j('/api/rules'));
+const rb=r=>`<div class=rb>${r.html||'<span class=dim>(no text)</span>'}</div>`;
+const srcLine=r=>{const s=r.source||{};return s.url?`<a href="${esc(s.url)}" target=_blank rel=noopener>Wahapedia</a>${s.fetched&&s.fetched!='pre-manifest'?' · fetched '+esc(s.fetched.slice(0,10)):''}`:'Wahapedia data export'};
+async function library(a,b,c){
+  if(a&&a.includes('.')) return ruleView(a);
+  const tab=['core','army','det'].includes(a)?a:'core'; const focus=tab=='core'?b:c; RM=RM||await j('/api/rules-meta').catch(()=>({books:[]}));
+  const tabs=[['core','Core rules'],['army','Army rules'],['det','Detachment rules']].map(([k,l])=>`<a class="pill${k==tab?' on':''}" href="#/library/${k}">${l}</a>`).join('');
+  const books=(RM.books||[]).map(x=>`${esc(x.doc)} v${esc(x.version)} (${esc(x.date)})`).join(' · ');
+  const head=`<h1>Rules library</h1><div class=dim style="margin-bottom:8px">${tabs}<br>${books?'Rules versions: '+books+' · ':''}<a href="#/search/">search everything</a> · units, stratagems and detachments are in the sidebar (☰).</div>`;
+  if(tab=='core'){
+    const rs=await j('/api/rules?kind=core&full=1'), hs=await j('/api/rules?kind=hint&full=1'), groups=[];
+    for(const r of [...rs,...hs]){ const g0=r.path[0]||r.title; let g=groups.find(x=>x.t==g0); if(!g){g={t:g0,items:[]};groups.push(g)} if(r.path.length) g.items.push(r); else g.items.unshift(r); }
+    $('#main').innerHTML=head+`<input id=lf placeholder="Filter these rules…" style="width:100%;max-width:420px;margin-bottom:8px"><div id=lg></div>`;
+    const draw=f=>{const fl=f.toLowerCase();$('#lg').innerHTML=groups.map(g=>{const its=g.items.filter(r=>!fl||r.title.toLowerCase().includes(fl)||r.html.toLowerCase().includes(fl));if(!its.length)return '';
+      return `<details class=fold ${fl?'open':''}><summary>${esc(g.t)} <span class=dim>(${its.length})</span></summary>${its.map(r=>`<div class=card id="r-${esc(r.id)}"><b>${esc(r.title)}</b>${r.kind=='hint'?' <span class=dim>· hint</span>':''} <a class=dim href="#/library/${esc(r.id)}" title="link to this rule">¶</a>${rb(r)}</div>`).join('')}</details>`}).join('')||'<p class=dim>No matching rules.</p>'};
+    draw(''); let t2; focusRule(focus); $('#lf').addEventListener('input',e=>{clearTimeout(t2);t2=setTimeout(()=>draw(e.target.value.trim()),150)});
+  } else {
+    const kind=tab=='army'?'army':'detachment'; const fid=(b&&!b.includes('.')?b:'')||(localStorage.libFac||'NEC'); try{localStorage.libFac=fid}catch(e){}
+    const fs=Object.entries(factions).sort((x,y)=>x[1].localeCompare(y[1])).map(([id,n])=>`<option value="${id}"${id==fid?' selected':''}>${esc(n)}</option>`).join('');
+    const rs=await j(`/api/rules?kind=${kind}&faction=${encodeURIComponent(fid)}&full=1`);
+    let body;
+    if(kind=='army') body=rs.map(r=>`<div class=card id="r-${esc(r.id)}"><b>${esc(r.title)}</b> <a class=dim href="#/library/${esc(r.id)}">¶</a>${rb(r)}</div>`).join('')||'<p class=dim>No army rules recorded for this faction (some pseudo-factions have none).</p>';
+    else{const gs={};for(const r of rs)(gs[r.scope.detachment_id]=gs[r.scope.detachment_id]||{n:r.scope.detachment,items:[]}).items.push(r);
+      body=Object.entries(gs).sort((x,y)=>x[1].n.localeCompare(y[1].n)).map(([id,g])=>`<details class=fold><summary>${esc(g.n)} <a class=dim style="text-transform:none" href="#/detachments/${id}">stratagems &amp; enhancements →</a></summary>${g.items.map(r=>`<div class=card id="r-${esc(r.id)}"><b>${esc(r.title)}</b> <a class=dim href="#/library/${esc(r.id)}">¶</a>${rb(r)}</div>`).join('')}</details>`).join('')||'<p class=dim>No detachment rules for this faction.</p>'}
+    $('#main').innerHTML=head+`<select id=lfac>${fs}</select><div>${body}</div>`;
+    focusRule(focus); $('#lfac').onchange=e=>{location.hash=`#/library/${tab}/${e.target.value}`};
+  }
+}
+function focusRule(id){ if(!id)return; const el=document.getElementById('r-'+id); if(!el)return;
+  const d=el.closest('details'); if(d)d.open=true; setTimeout(()=>{el.scrollIntoView({block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),3500)},50)}
+async function ruleView(id){
+  let r; try{r=await j('/api/rules/'+id)}catch(e){$('#main').innerHTML='<h1>Rule not found</h1><p class=dim>No rule with that id. It may have been renamed in an update — try the search.</p>';return}
+  const all=await rlist(), by=Object.fromEntries(all.map(x=>[x.id,x]));
+  const place=[...(r.scope.faction_name?[r.scope.faction_name]:[]),...(r.scope.detachment?[r.scope.detachment]:[]),...r.path].map(esc).join(' › ');
+  const tab=r.kind=='core'||r.kind=='hint'?'core':r.kind=='army'?'army/'+r.scope.faction:'det/'+r.scope.faction;
+  $('#main').innerHTML=`<p><a href="#/library/${tab}">← Rules library</a></p><h1>${esc(r.title)}</h1><div class=dim>${r.kind} rule${place?' · '+place:''} · ${srcLine(r)}</div><div class=card>${rb(r)}</div>`+
+    `<p><a class=pill href="#/library/${r.kind=='core'||r.kind=='hint'?'core/'+r.id:r.kind=='army'?'army/'+r.scope.faction+'/'+r.id:'det/'+r.scope.faction+'/'+r.id}">View in the full rulebook →</a></p>`+(r.refs.length?`<h3>See also</h3>`+r.refs.filter(x=>by[x]).map(x=>`<a class=pill href="#/library/${x}">${esc(by[x].title)}</a>`).join(''):'');
+}
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-rule]');if(a&&a.dataset.rule){e.preventDefault();location.hash='#/library/core/'+a.dataset.rule}});
+// global search
+const hl=(s,tk)=>{if(!tk.length)return esc(s);const re=new RegExp('('+tk.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')','gi');return s.split(re).map((p,i)=>i%2?`<mark>${esc(p)}</mark>`:esc(p)).join('')};
+function snippet(x,tk,q){if(!x)return '';const l=x.toLowerCase();let i=l.indexOf(q);if(i<0)i=Math.min(...tk.map(t=>l.indexOf(t)).filter(n=>n>=0),1e9);if(i>=1e9)i=0;const a=Math.max(0,i-50);return (a?'…':'')+hl(x.slice(a,a+230),tk)+(x.length>a+230?'…':'')}
+const TYPE_LABEL={rule:'Rule',ds:'Datasheet',strat:'Stratagem',enh:'Enhancement',det:'Detachment'}, TYPE_PRI={strat:0,ds:1,enh:2,det:3,rule:4};
+const wordRe=t=>new RegExp('(^|[^a-z0-9])'+t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+function whereTo(e){ // the best "in context" page for a result
+  if(e.t=='rule') return e.k=='army'?`#/library/army/${e.f}/${e.id}`:e.k=='detachment'?`#/library/det/${e.f}/${e.id}`:`#/library/core/${e.id}`;
+  if(e.t=='ds') return `#/datasheets/${e.id}`; if(e.t=='det') return `#/detachments/${e.id}`;
+  return e.d?`#/detachments/${e.d}`:'#/library/core.15'}
+async function search(raw){
+  const q=decodeURIComponent(raw||'').trim(), ql=q.toLowerCase(), tk=ql.split(/\s+/).filter(Boolean);
+  if($('#gs').value!==q) $('#gs').value=q;
+  if(!q){$('#main').innerHTML='<h1>Search</h1><p class=dim>Type in the box above to search the rules, datasheets, stratagems, enhancements and detachments.</p>';$('#gs').focus();return}
+  $('#main').innerHTML=`<h1>Search: ${esc(q)}</h1><p class=dim>Searching…</p>`;
+  if(!SIDX){SIDX=await j('/api/search-index'); for(const e of SIDX){e.l=(e.n+' '+e.x).toLowerCase();e.nl=e.n.toLowerCase()}}
+  const res=[], wr=tk.map(wordRe);
+  for(const e of SIDX){ if(!tk.every(t=>e.l.includes(t))) continue; let sc;
+    if(e.nl==ql) sc=1000;                                           // exact title
+    else if(e.nl.startsWith(ql)) sc=800;                            // title starts with the query
+    else if(wr.every(r=>r.test(e.nl))) sc=600;                      // every word is a whole word in the title
+    else if(tk.every(t=>e.nl.includes(t))) sc=500;                  // title contains every word
+    else{ sc=100; if(e.l.includes(ql)) sc+=50; sc+=Math.min(30,(e.l.split(tk[0]).length-1)*3)}   // body text only
+    sc-=Math.min(60,e.n.length/2);                                   // shorter titles = closer matches
+    sc-=TYPE_PRI[e.t]||0;                                            // ties: stratagem, unit, enhancement, detachment, rule
+    res.push([sc,e])}
+  res.sort((a,b)=>b[0]-a[0]||a[1].n.localeCompare(b[1].n));
+  const counts={}; for(const [,e] of res) counts[e.t]=(counts[e.t]||0)+1;
+  let shown=25, filt='';
+  const row=([sc,e],i)=>{const f=e.f?factions[e.f]||e.f:'', body=sc<500?'body match':'';
+    const sub=e.t=='ds'?`${esc(f)}${e.s?' · '+esc(e.s):''}`:e.t=='det'?esc(factions[e.s]||e.s):esc(e.s);
+    const can=e.t=='rule'||e.t=='strat'||e.t=='enh';
+    return `<div class=card data-i="${i}"><span class="pill" style="padding:0 8px;font-size:11px;margin:0 6px 0 0">${TYPE_LABEL[e.t]}</span><a href="${whereTo(e)}"><b>${hl(e.n,tk)}</b></a> <span class=dim>· ${sub}</span>${can?` <a class=dim href="#" data-x="${i}" style="float:right">expand ▾</a>`:''}${e.x?`<div class=dim>${snippet(e.x,tk,ql)}</div>`:''}<div class=xbody></div></div>`};
+  const draw=()=>{const list=res.map((r,i)=>[r,i]).filter(([r])=>!filt||r[1].t==filt);
+    $('#sres').innerHTML=list.slice(0,shown).map(([r,i])=>row(r,i)).join('')||'<p class=dim>Nothing found. Try fewer or different words.</p>';
+    $('#smore').innerHTML=list.length>shown?`<button id=sm>Show more (${list.length-shown} left)</button>`:''; if($('#sm'))$('#sm').onclick=()=>{shown+=50;draw()}};
+  $('#main').innerHTML=`<h1>Search: ${esc(q)}</h1><div id=sch><a class="pill on" href="#" data-f="">All (${res.length})</a>${Object.keys(TYPE_LABEL).filter(t=>counts[t]).map(t=>`<a class=pill href="#" data-f="${t}">${TYPE_LABEL[t]}s (${counts[t]})</a>`).join('')}</div><div id=sres></div><div id=smore></div>`;
+  draw();
+  $('#sch').onclick=ev=>{const a=ev.target.closest('a[data-f]');if(!a)return;ev.preventDefault();filt=a.dataset.f;shown=25;for(const p of $('#sch').children)p.classList.toggle('on',p===a);draw()};
+  $('#sres').onclick=async ev=>{const a=ev.target.closest('a[data-x]');if(!a)return;ev.preventDefault();
+    const card=a.closest('.card'), box=card.querySelector('.xbody'), e=res[+a.dataset.x][1];
+    if(box.innerHTML){box.innerHTML='';a.textContent='expand ▾';return}
+    a.textContent='collapse ▴'; box.innerHTML='<span class=dim>loading…</span>';
+    try{ if(e.t=='rule'){const r=await j('/api/rules/'+e.id);box.innerHTML=rb(r)+`<div class=dim>${srcLine(r)} · <a href="${whereTo(e)}">view in the rulebook →</a></div>`}
+         else if(e.t=='strat'){box.innerHTML=strat(await j('/api/stratagems/'+e.id))+(e.d?`<div class=dim><a href="${whereTo(e)}">view in its detachment →</a></div>`:'')}
+         else box.innerHTML=`<div class=card>${esc(e.x)}</div>`+(e.d?`<div class=dim><a href="${whereTo(e)}">view in its detachment →</a></div>`:'')
+    }catch(err){box.innerHTML='<span class=dim>Could not load this entry.</span>'}};
+}
+{let t3,inGs=()=>location.hash.startsWith('#/search/');const gs=$('#gs');
+ gs.addEventListener('input',()=>{clearTimeout(t3);t3=setTimeout(()=>{const v=gs.value.trim();if(v.length<2)return;const h='#/search/'+encodeURIComponent(v);if(inGs()){history.replaceState(null,'',h);route()}else location.hash=h},250)});
+ gs.addEventListener('keydown',e=>{if(e.key=='Enter'){clearTimeout(t3);const v=gs.value.trim();if(v){const h='#/search/'+encodeURIComponent(v);if(location.hash!=h)location.hash=h}}else if(e.key=='Escape'){gs.value='';gs.blur()}});
+ addEventListener('keydown',e=>{if(e.key=='/'&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();gs.focus();gs.select()}})}
+async function gameRoute(id){const gs=await j('/api/games');if(gs.some(g=>g.dir==id))game(id);else gamePlan(id)}
+// ---------------- routing
+function toggleSide(){const c=document.body.classList.toggle('collapsed');try{localStorage.sideOpen=c?'':'1'}catch(e){}}
+document.body.classList.add('collapsed');try{if(localStorage.sideOpen)document.body.classList.remove('collapsed')}catch(e){}
+function route(){
+  const [,k,id,sub,ext]=location.hash.split('/'); if(k!='search'&&$('#gs').value)$('#gs').value='';
+  if(k=='roster'&&sub=='edit') listEditor(id); else if(k=='roster'&&sub) datasheet(sub); else if(k=='roster') roster(id);
+  else if(k=='army') armyPage(id);
+  else if(k=='rosters') rostersPage();
+  else if(k=='stratagems') stratagems(id);
+  else if(k=='search') search(id);
+  else if(k=='games') id?gameRoute(id):games();
+  else if(k=='library'||k=='datasheets'||k=='detachments'){ if(!$('#list').children.length) list(); if(k=='datasheets')datasheet(id); else if(k=='detachments')detachment(id); else library(id,sub,ext)}
+  else home();
+}
+const BASE_TITLE='WH40k';
+function syncTitle(){const k=location.hash.split('/')[1],h=$('#main h1');let t=(k&&h)?h.textContent.trim():'';if(t.length>40)t=t.split(/\s[—(]/)[0].trim();document.title=t?t+' · '+BASE_TITLE:BASE_TITLE}
+new MutationObserver(syncTitle).observe($('#main'),{childList:true});
+addEventListener('hashchange',()=>{document.title=BASE_TITLE;route()}); init();
+</script></body></html>
