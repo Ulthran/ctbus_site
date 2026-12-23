@@ -32,6 +32,7 @@ export const RESERVED_SLUGS = new Set([
   "api",
   "mcp",
   "oauth",
+  "connect",
   "auth",
   "_auth",
   "admin",
@@ -941,7 +942,40 @@ export function createApp({
       page(
         "Family sandbox",
         `<p class="muted">Signed in as ${escapeHtml(user)}</p>${cards}
-<div class="card"><h2>Build your own</h2><p>In Claude Desktop add a custom connector with this address, sign in when asked, then tell Claude what you want to make:</p><p><code>${escapeHtml(origin)}/mcp</code></p></div>`
+<div class="card"><h2>Build your own</h2><p>Connect Claude Desktop to this site, then tell Claude what you want to make. <a href="/connect">Step-by-step instructions</a></p><p>Connector address: <code>${escapeHtml(origin)}/mcp</code></p></div>`
+      )
+    );
+  }
+
+  function connectPage() {
+    const url = escapeHtml(`${origin}/mcp`);
+    return html(
+      200,
+      page(
+        "Connect Claude Desktop",
+        `<p>This lets Claude build and publish small websites for you here. You only do this once.</p>
+<div class="card"><h2>1. Add the connector</h2><ol>
+<li>Open Claude Desktop and go to <b>Settings</b>, then <b>Connectors</b>.</li>
+<li>Choose <b>Add custom connector</b>.</li>
+<li>Name: <code>Family sandbox</code></li>
+<li>Remote MCP server URL: <code>${url}</code></li>
+<li>Leave any advanced or OAuth fields empty, then click <b>Add</b>.</li></ol>
+<p class="muted">If you do not see an add option, your plan may only let an owner or admin add connectors. Ask them to add it, or ask Charlie.</p></div>
+<div class="card"><h2>2. Sign in</h2><ol>
+<li>Click <b>Connect</b> next to Family sandbox. Your browser opens.</li>
+<li>Sign in with the Google account that Charlie added (the one this page knows you by).</li>
+<li>Click <b>Allow</b> on the consent page, then return to Claude Desktop.</li></ol></div>
+<div class="card"><h2>3. Build something</h2><ol>
+<li>Start a new chat and make sure <b>Family sandbox</b> is switched on in the connectors menu.</li>
+<li>Ask for what you want, for example: <i>"Make me a recipe box page where I can add and search recipes, and publish it on the family sandbox."</i></li>
+<li>Claude gives you the address, which looks like <code>${escapeHtml(origin)}/your-site/</code>. Everyone on the family list can open it after signing in.</li>
+<li>To change it, just ask Claude, for example <i>"add a photo of the dish to each recipe"</i>.</li></ol></div>
+<div class="card"><h2>Good to know</h2><ul>
+<li>Sites are small and simple: plain web pages. Pages can save data on the server, so lists and notes stay put.</li>
+<li>Everyone signed in can see your sites and their saved data, so do not put secrets or passwords in them.</li>
+<li>You can ask Claude to list your sites, change them or delete them.</li>
+<li>If the connector stops working, remove it and add it again.</li></ul></div>
+<p><a href="/">Back to the dashboard</a></p>`
       )
     );
   }
@@ -1083,6 +1117,7 @@ export function createApp({
       );
 
     if (path === "/") return dashboard(user);
+    if (path === "/connect") return connectPage();
     const parts = path.split("/").slice(1);
     if (parts[0] === "api" && parts[1] === "data")
       return dataApi(user, event, method, parts.slice(2));
