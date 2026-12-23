@@ -32,21 +32,13 @@ test("browser access needs the family sign-in", async () => {
 
 test("the sign-in hand-off sets a host-only gate cookie", async () => {
   const env = setup();
-  const t = sign(
-    {
-      aud: "fam",
-      sub: "mom@example.com",
-      ret: "/grocery/",
-      exp: env.clock.now() + 60,
-    },
-    "test-secret-test-secret-test-secret"
-  );
+  const t = env.handoff("mom@example.com", "/grocery/");
   const r = await env.call("GET", "/_auth/callback", {
     query: `t=${encodeURIComponent(t)}`,
   });
   assert.equal(r.statusCode, 302);
   assert.equal(r.headers.location, "/grocery/");
-  assert.match(r.cookies[0], /^gate=.*HttpOnly.*Secure.*SameSite=Lax/);
+  assert.match(r.cookies[0], /^__Host-gate=.*HttpOnly.*Secure.*SameSite=Lax/);
   assert.doesNotMatch(r.cookies[0], /Domain=/);
   const bad = await env.call("GET", "/_auth/callback", {
     query: "t=forged.token",
@@ -332,15 +324,7 @@ test("bad slugs, paths and sizes are rejected", async () => {
       true,
       slug
     );
-  for (const path of [
-    "../x",
-    "/abs",
-    "a//b",
-    "a/../b",
-    "_site.json",
-    "a b.html",
-    "dir/",
-  ])
+  for (const path of ["../x", "/abs", "a//b", "a/../b", "a b.html", "dir/"])
     assert.equal(
       (
         await tool(env, a, "deploy_site", {
@@ -520,4 +504,186 @@ test("a hosted page cannot read the consent page or approve on the user's behalf
     body: query,
   });
   assert.equal(post.statusCode, 403);
+});
+
+test("tokens are typed: each type is accepted only where it belongs", async () => {
+  const env = setup();
+  const cookieValue = env.gate("mom@example.com").split("=")[1];
+  const r = await env.call("GET", "/_auth/callback", {
+    query: `t=${encodeURIComponent(cookieValue)}`,
+  });
+  assert.equal(r.headers.location, "/");
+  assert.equal(r.cookies.length, 0);
+  const hand = env.handoff("mom@example.com");
+  assert.equal(
+    (await env.call("GET", "/", { cookie: `__Host-gate=${hand}` })).statusCode,
+    302
+  );
+  // an untyped token (the old shape) is refused too
+  const old = sign(
+    { aud: "fam", sub: "mom@example.com", exp: env.clock.now() + 60 },
+    "test-secret-test-secret-test-secret"
+  );
+  assert.equal(
+    (await env.call("GET", "/", { cookie: `__Host-gate=${old}` })).statusCode,
+    302
+  );
+});
+
+test("the consent page needs a real navigation: missing Sec-Fetch headers are refused", async () => {
+  const env = setup();
+  const q = "response_type=code&client_id=x&redirect_uri=y";
+  for (const headers of [
+    { "sec-fetch-dest": "" },
+    { "sec-fetch-dest": "empty" },
+    { "sec-fetch-dest": "iframe" },
+  ])
+    assert.equal(
+      (
+        await env.call("GET", "/oauth/authorize", {
+          cookie: env.gate("mom@example.com"),
+          query: q,
+          headers,
+        })
+      ).statusCode,
+      403
+    );
+  assert.equal(
+    (
+      await env.call("POST", "/oauth/authorize", {
+        cookie: env.gate("mom@example.com"),
+        headers: { "sec-fetch-site": "", "sec-fetch-dest": "document" },
+        body: "x=1",
+      })
+    ).statusCode,
+    403
+  );
+});
+
+test("MCP: batches are capped and every message is validated", async () => {
+  const env = setup();
+  const a = (await connect(env)).tokens.access_token;
+  const post = (body) =>
+    env.call("POST", "/mcp", {
+      headers: {
+        authorization: `Bearer ${a}`,
+        "content-type": "application/json",
+      },
+      body,
+    });
+  const ping = { jsonrpc: "2.0", id: 1, method: "ping" };
+  assert.equal((await post([ping, ping])).statusCode, 200);
+  assert.equal((await post(Array(11).fill(ping))).statusCode, 400);
+  assert.equal((await post([null])).statusCode, 400);
+  assert.equal((await post(null)).statusCode, 400);
+  assert.equal((await post([])).statusCode, 400);
+});
+
+test("a site can be larger than one call, but never above the site limits", async () => {
+  const env = setup();
+  const a = (await connect(env)).tokens.access_token;
+  const mb = (n) => "x".repeat(Math.floor(n * 1024 * 1024));
+  const deploy = (extra) =>
+    tool(env, a, "deploy_site", { slug: "big", title: "Big", ...extra });
+  // a single call over ~3 MB is refused with a hint
+  const over = await deploy({
+    files: files([
+      { path: "a.txt", content: mb(2) },
+      { path: "b.txt", content: mb(1.5) },
+    ]),
+  });
+  assert.equal(over.isError, true);
+  assert.match(over.text, /several calls with keep_other_files/);
+  // two calls build one site of ~5 MB
+  assert.equal(
+    (await deploy({ files: files([{ path: "a.txt", content: mb(2.5) }]) }))
+      .isError,
+    false
+  );
+  assert.equal(
+    (
+      await deploy({
+        keep_other_files: true,
+        files: [{ path: "b.txt", content: mb(2.5) }],
+      })
+    ).isError,
+    false
+  );
+  // ...and the next chunk would push it past 8 MB
+  await deploy({
+    keep_other_files: true,
+    files: [{ path: "c.txt", content: mb(2.5) }],
+  });
+  const full = await deploy({
+    keep_other_files: true,
+    files: [{ path: "d.txt", content: mb(1) }],
+  });
+  assert.equal(full.isError, true);
+  assert.match(full.text, /site too large/);
+  // a chunk without index.html is fine when an earlier call supplied it, and files are counted
+  assert.match(
+    (await tool(env, a, "get_site", { slug: "big" })).text,
+    /"files": 5/
+  );
+  // a file over its own limit
+  const huge = await tool(env, a, "deploy_site", {
+    slug: "huge",
+    title: "x",
+    files: files([{ path: "h.txt", content: mb(3.2) }]),
+  });
+  assert.match(huge.text, /too large/);
+});
+
+test("a path like x/_site.json is an ordinary file and cannot duplicate a site in the list", async () => {
+  const env = setup();
+  const a = (await connect(env)).tokens.access_token;
+  await tool(env, a, "deploy_site", {
+    slug: "one",
+    title: "One",
+    files: files([{ path: "x/_site.json", content: "{}" }]),
+  });
+  const list = (await tool(env, a, "list_sites")).text.split("\n");
+  assert.equal(list.length, 1);
+});
+
+test("changes are written to the audit log with who did them", async () => {
+  const env = setup();
+  const a = (await connect(env)).tokens.access_token;
+  await tool(env, a, "deploy_site", {
+    slug: "log",
+    title: "L",
+    files: files(),
+  });
+  await env.call("PUT", "/api/data/log/k", {
+    cookie: env.gate("kid@example.com"),
+    headers: { "content-type": "application/json" },
+    body: { a: 1 },
+  });
+  await tool(env, a, "delete_site", { slug: "log", delete_data: true });
+  assert.deepEqual(
+    env.logs.map((l) => [l.event, l.user, l.slug]),
+    [
+      ["deploy", "mom@example.com", "log"],
+      ["put_data", "kid@example.com", "log"],
+      ["delete", "mom@example.com", "log"],
+    ]
+  );
+});
+
+test("a later deploy call keeps the site's description unless given a new one", async () => {
+  const env = setup();
+  const a = (await connect(env)).tokens.access_token;
+  await tool(env, a, "deploy_site", {
+    slug: "d",
+    title: "D",
+    description: "keep me",
+    files: files(),
+  });
+  await tool(env, a, "deploy_site", {
+    slug: "d",
+    title: "D",
+    keep_other_files: true,
+    files: [{ path: "more.txt", content: "x" }],
+  });
+  assert.match((await tool(env, a, "get_site", { slug: "d" })).text, /keep me/);
 });

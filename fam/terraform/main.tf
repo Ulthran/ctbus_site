@@ -173,7 +173,7 @@ resource "aws_apigatewayv2_route" "default" {
 }
 
 resource "aws_apigatewayv2_stage" "default" {
-  #checkov:skip=CKV_AWS_76:Access logging not needed, the Lambda logs requests
+  #checkov:skip=CKV_AWS_76:Access logging not needed, the Lambda logs every change (who, what, which site)
   api_id      = aws_apigatewayv2_api.fam.id
   name        = "$default"
   auto_deploy = true

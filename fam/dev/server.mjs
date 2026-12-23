@@ -68,7 +68,7 @@ function putSync(key, text) {
 function seed() {
   const samples = path.join(here, "../samples");
   for (const slug of fs.readdirSync(samples)) {
-    if (fs.existsSync(file(`sites/${slug}/_site.json`))) continue;
+    if (fs.existsSync(file(`meta/${slug}.json`))) continue;
     const files = [];
     const walk = (dir, rel = "") => {
       for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -93,7 +93,7 @@ function seed() {
       updated: Math.floor(Date.now() / 1000),
     };
     for (const f of files) putSync(`sites/${slug}/${f.path}`, f.content);
-    putSync(`sites/${slug}/_site.json`, JSON.stringify(meta));
+    putSync(`meta/${slug}.json`, JSON.stringify(meta));
   }
 }
 seed();
@@ -104,6 +104,7 @@ async function serve(req, res) {
   if (url.pathname === "/_dev-login/login") {
     const t = sign(
       {
+        typ: "handoff",
         aud: "fam",
         sub: url.searchParams.get("as") || "dev@example.com",
         ret: url.searchParams.get("return") || "/",
@@ -128,8 +129,7 @@ async function serve(req, res) {
     body: chunks.length ? Buffer.concat(chunks).toString("utf8") : undefined,
   });
   const headers = { ...r.headers };
-  if (r.cookies?.length)
-    headers["set-cookie"] = r.cookies.map((c) => c.replace("; Secure", ""));
+  if (r.cookies?.length) headers["set-cookie"] = r.cookies;
   res.writeHead(r.statusCode, headers);
   res.end(r.isBase64Encoded ? Buffer.from(r.body, "base64") : r.body);
 }

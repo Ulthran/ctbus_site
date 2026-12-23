@@ -1,4 +1,4 @@
-import { createApp } from "../lambda/app.mjs";
+import { createApp, COOKIE } from "../lambda/app.mjs";
 import { sign, pkceChallenge } from "../lambda/lib.mjs";
 
 export const SECRET = "test-secret-test-secret-test-secret";
@@ -31,6 +31,7 @@ export function setup({
   allowed = ["mom@example.com", "kid@example.com"],
 } = {}) {
   const store = memoryStore();
+  const logs = [];
   let t = 1_800_000_000;
   const clock = { now: () => t, advance: (s) => (t += s) };
   const app = createApp({
@@ -40,18 +41,32 @@ export function setup({
     origin: ORIGIN,
     authOrigin: "https://auth.test",
     now: clock.now,
+    logger: (line) => logs.push(JSON.parse(line)),
   });
   const gate = (email) =>
-    `gate=${sign({ aud: "fam", sub: email, exp: clock.now() + 3600 }, SECRET)}`;
+    `${COOKIE}=${sign({ typ: "session", aud: "fam", sub: email, exp: clock.now() + 3600 }, SECRET)}`;
+  const handoff = (email, ret = "/") =>
+    sign(
+      { typ: "handoff", aud: "fam", sub: email, exp: clock.now() + 60, ret },
+      SECRET
+    );
   async function call(
     method,
     path,
     { headers = {}, body, cookie, query = "" } = {}
   ) {
+    // A real browser navigation to the consent page sends these.
+    const nav =
+      path === "/oauth/authorize"
+        ? {
+            "sec-fetch-dest": "document",
+            ...(method === "POST" ? { "sec-fetch-site": "same-origin" } : {}),
+          }
+        : {};
     const event = {
       rawPath: path,
       rawQueryString: query,
-      headers: { ...headers, ...(cookie ? { cookie } : {}) },
+      headers: { ...nav, ...headers, ...(cookie ? { cookie } : {}) },
       requestContext: { http: { method } },
       body:
         body === undefined
@@ -62,7 +77,7 @@ export function setup({
     };
     return app.handle(event);
   }
-  return { app, store, clock, gate, call };
+  return { app, store, clock, gate, handoff, logs, call };
 }
 
 // Runs the whole connector sign-in as `email` and returns the tokens.

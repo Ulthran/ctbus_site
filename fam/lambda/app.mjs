@@ -22,6 +22,8 @@ import {
 
 export const APP = "fam";
 export const SESSION_SECONDS = 8 * 3600;
+// "__Host-": a page on a sibling subdomain cannot plant or shadow it.
+export const COOKIE = "__Host-gate";
 const ACCESS_TOKEN_SECONDS = 3600;
 const REFRESH_TOKEN_SECONDS = 30 * 24 * 3600;
 const CODE_SECONDS = 60;
@@ -49,13 +51,18 @@ const isSlug = (s) =>
   !s.endsWith("-");
 const KEY_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const PATH_RE = /^[\w./-]{1,200}$/;
+// A call is a Lambda request, which the platform caps at 6 MB (JSON, base64 included): keep each call near 3 MB of
+// file data. A whole site may be larger, sent over several calls with keep_other_files.
 export const LIMITS = {
-  files: 100,
-  deployBytes: 4 * 1024 * 1024,
+  files: 100, // per site
+  siteBytes: 8 * 1024 * 1024, // per site
+  callBytes: 3 * 1024 * 1024, // per deploy_site call
+  fileBytes: 3 * 1024 * 1024, // one file must also be served inside a 6 MB response (base64)
   dataBytes: 256 * 1024,
-  sites: 50,
+  sites: 500,
   keysPerSite: 200,
 };
+const MAX_BATCH = 10;
 
 const MIME = {
   html: "text/html; charset=utf-8",
@@ -172,7 +179,7 @@ const TOOLS = [
   {
     name: "deploy_site",
     description:
-      "Create or update a site you own. Sends the complete set of files; files not listed are removed unless keep_other_files is true. Needs an index.html. The site goes live at https://fam.charliebushman.com/<slug>/.",
+      "Create or update a site you own. Sends the complete set of files; files not listed are removed unless keep_other_files is true (use that to send a big site in several calls of about 3 MB). The finished site needs an index.html. The site goes live at https://fam.charliebushman.com/<slug>/.",
     inputSchema: {
       type: "object",
       properties: {
@@ -257,7 +264,7 @@ A fam site is a small single-page web app made of static files. Claude can write
 ## Rules for the files
 - Always include index.html. Everything else is optional (css, js, images).
 - Refer to your OWN files with RELATIVE paths ("app.js", "css/app.css", "./img/logo.png"), never "/app.js": the site lives under /<slug>/, not at the root. Use hash routing (#/page) rather than path routing, so reloads and relative paths keep working.
-- Keep it small: at most ${LIMITS.files} files and ${LIMITS.deployBytes / 1024 / 1024} MB per deploy. Send images as base64 (encoding: "base64").
+- Keep it small: at most ${LIMITS.files} files and ${LIMITS.siteBytes / 1024 / 1024} MB per site, ${LIMITS.fileBytes / 1024 / 1024} MB per file. One deploy_site call carries about ${LIMITS.callBytes / 1024 / 1024} MB, so for a bigger site put index.html in the FIRST call (without keep_other_files), then send the rest in further calls with keep_other_files: true. Send images as base64 (encoding: "base64").
 - Plain HTML, CSS and JavaScript work best. You may load libraries (React, Vue, Tailwind, Chart.js, Babel...) from cdn.jsdelivr.net, unpkg.com, cdnjs.cloudflare.com or cdn.tailwindcss.com.
 - Pages may only talk to their own site. fetch() to other websites is blocked, so there are no third-party APIs. Images from any https site are fine.
 
@@ -305,7 +312,11 @@ export function createApp({
   origin = "https://fam.charliebushman.com",
   authOrigin = "https://auth.charliebushman.com",
   now = () => Date.now() / 1000,
+  logger = console.log,
 }) {
+  // One line per change (who, what, which site): the only audit trail, since API Gateway access logs are off.
+  const log = (event, user, slug, extra = {}) =>
+    logger(JSON.stringify({ event, user, slug, ...extra }));
   // OAuth tokens use a key derived from the app secret, so they can never be mistaken for the sign-in cookie.
   const oauthKey = createHmac("sha256", secret)
     .update("fam-oauth-v1")
@@ -321,8 +332,8 @@ export function createApp({
     const c = parseCookies(
       event.headers?.cookie || (event.cookies || []).join("; ")
     );
-    const p = verify(c.gate, secret, { aud: APP, now: now() });
-    return p ? p.sub : null;
+    const p = verify(c[COOKIE], secret, { aud: APP, now: now() });
+    return p && p.typ === "session" ? p.sub : null;
   }
 
   function bearerUser(event) {
@@ -333,16 +344,17 @@ export function createApp({
   }
 
   // ---------------------------------------------------------------- storage helpers
-  const metaKey = (slug) => `sites/${slug}/_site.json`;
+  // Site info lives apart from the files (meta/), so listing sites never walks every file and no file path can clash.
+  const metaKey = (slug) => `meta/${slug}.json`;
   async function readMeta(slug) {
     const o = await store.get(metaKey(slug));
     return o ? JSON.parse(o.body.toString("utf8")) : null;
   }
   async function listSites() {
-    const keys = await store.list("sites/");
+    const keys = await store.list("meta/");
     const slugs = keys
-      .filter((k) => k.key.endsWith("/_site.json"))
-      .map((k) => k.key.split("/")[1]);
+      .map((k) => k.key.slice("meta/".length).replace(/\.json$/, ""))
+      .filter(isSlug);
     const metas = await Promise.all(slugs.map(readMeta));
     return metas.filter(Boolean).sort((a, b) => a.slug.localeCompare(b.slug));
   }
@@ -365,8 +377,7 @@ export function createApp({
       !PATH_RE.test(p) ||
       p.startsWith("/") ||
       p.endsWith("/") ||
-      p.split("/").some((seg) => seg === "" || seg === "." || seg === "..") ||
-      p === "_site.json"
+      p.split("/").some((seg) => seg === "" || seg === "." || seg === "..")
     )
       throw new Error(`bad file path: ${String(p).slice(0, 80)}`);
   }
@@ -383,8 +394,10 @@ export function createApp({
     )
       throw new Error(`files must be a list of 1-${LIMITS.files} files`);
     const seen = new Set();
-    let total = 0;
+    let callBytes = 0;
     const prepared = a.files.map((f) => {
+      if (!f || typeof f !== "object")
+        throw new Error("each file needs a path and content");
       checkPath(f.path);
       if (seen.has(f.path)) throw new Error(`duplicate path ${f.path}`);
       seen.add(f.path);
@@ -394,13 +407,16 @@ export function createApp({
         f.encoding === "base64"
           ? Buffer.from(f.content, "base64")
           : Buffer.from(f.content, "utf8");
-      total += body.length;
+      if (body.length > LIMITS.fileBytes)
+        throw new Error(
+          `${f.path} is too large (${body.length} bytes; limit ${LIMITS.fileBytes})`
+        );
+      callBytes += body.length;
       return { path: f.path, body };
     });
-    if (!seen.has("index.html")) throw new Error("a site needs an index.html");
-    if (total > LIMITS.deployBytes)
+    if (callBytes > LIMITS.callBytes)
       throw new Error(
-        `deploy too large (${total} bytes; limit ${LIMITS.deployBytes})`
+        `this call is too large (${callBytes} bytes; limit ${LIMITS.callBytes}). Send the site in several calls with keep_other_files: true`
       );
 
     const existing = await readMeta(a.slug);
@@ -411,34 +427,58 @@ export function createApp({
     if (!existing && (await listSites()).length >= LIMITS.sites)
       throw new Error("the family sandbox is full; delete an old site first");
 
+    // The finished site (files kept from earlier calls plus these) must fit the per-site limits.
+    const prefix = `sites/${a.slug}/`;
+    const kept = a.keep_other_files
+      ? (await store.list(prefix))
+          .map((o) => ({ rel: o.key.slice(prefix.length), size: o.size || 0 }))
+          .filter((o) => !seen.has(o.rel))
+      : [];
+    const finalFiles = kept.length + prepared.length;
+    const finalBytes =
+      kept.reduce((n, o) => n + o.size, 0) +
+      prepared.reduce((n, f) => n + f.body.length, 0);
+    if (!seen.has("index.html") && !kept.some((o) => o.rel === "index.html"))
+      throw new Error("a site needs an index.html");
+    if (finalFiles > LIMITS.files)
+      throw new Error(`a site may have at most ${LIMITS.files} files`);
+    if (finalBytes > LIMITS.siteBytes)
+      throw new Error(
+        `site too large (${finalBytes} bytes; limit ${LIMITS.siteBytes})`
+      );
+
     await Promise.all(
       prepared.map((f) =>
-        store.put(`sites/${a.slug}/${f.path}`, f.body, mimeOf(f.path))
+        store.put(`${prefix}${f.path}`, f.body, mimeOf(f.path))
       )
     );
     if (!a.keep_other_files) {
-      const old = await store.list(`sites/${a.slug}/`);
+      const old = await store.list(prefix);
       await Promise.all(
         old
-          .map((o) => o.key.slice(`sites/${a.slug}/`.length))
-          .filter((rel) => rel !== "_site.json" && !seen.has(rel))
-          .map((rel) => store.delete(`sites/${a.slug}/${rel}`))
+          .map((o) => o.key.slice(prefix.length))
+          .filter((rel) => !seen.has(rel))
+          .map((rel) => store.delete(`${prefix}${rel}`))
       );
     }
     const meta = {
       slug: a.slug,
       title: a.title.trim(),
-      description: String(a.description || "").slice(0, 200),
+      description: String(a.description ?? existing?.description ?? "").slice(
+        0,
+        200
+      ),
       owner: user,
       created: existing?.created || secs(),
       updated: secs(),
-      files: prepared.length,
+      files: finalFiles,
     };
     await store.put(
       metaKey(a.slug),
       Buffer.from(JSON.stringify(meta)),
       "application/json"
     );
+    log("deploy", user, a.slug, { files: finalFiles, bytes: finalBytes });
     return meta;
   }
 
@@ -455,6 +495,8 @@ export function createApp({
       const keys = await store.list(prefix);
       await Promise.all(keys.map((k) => store.delete(k.key)));
     }
+    await store.delete(metaKey(a.slug)); // last, so a half-finished delete can be retried
+    log("delete", user, a.slug, { data: !!a.delete_data });
     return `deleted ${a.slug}${a.delete_data ? " and its data" : " (its data was kept)"}`;
   }
 
@@ -512,9 +554,9 @@ export function createApp({
         }
         case "get_site": {
           const meta = await requireSite(a.slug);
-          const files = (await store.list(`sites/${a.slug}/`))
-            .map((k) => k.key.slice(`sites/${a.slug}/`.length))
-            .filter((p) => p !== "_site.json");
+          const files = (await store.list(`sites/${a.slug}/`)).map((k) =>
+            k.key.slice(`sites/${a.slug}/`.length)
+          );
           return text(
             JSON.stringify(
               { ...meta, url: `${origin}/${a.slug}/`, fileList: files },
@@ -553,6 +595,7 @@ export function createApp({
           if (meta.owner !== user)
             throw new Error("only the owner can write data from here");
           await writeData(a.slug, a.key, a.value);
+          log("write_data", user, a.slug, { key: a.key });
           return text("ok");
         }
         default:
@@ -618,7 +661,19 @@ export function createApp({
         error: { code: -32700, message: "parse error" },
       });
     }
-    const out = Array.isArray(body)
+    const isMsg = (m) => m && typeof m === "object" && !Array.isArray(m);
+    const batch = Array.isArray(body);
+    if (
+      batch
+        ? body.length === 0 || body.length > MAX_BATCH || !body.every(isMsg)
+        : !isMsg(body)
+    )
+      return json(400, {
+        jsonrpc: "2.0",
+        id: null,
+        error: { code: -32600, message: "invalid request" },
+      });
+    const out = batch
       ? (await Promise.all(body.map((m) => rpc(user, m)))).filter(Boolean)
       : await rpc(user, body);
     if (out === null || (Array.isArray(out) && out.length === 0))
@@ -707,10 +762,8 @@ export function createApp({
     // fetch() could otherwise read the consent page and approve on the user's behalf).
     const dest = event.headers?.["sec-fetch-dest"];
     const site = event.headers?.["sec-fetch-site"];
-    if (
-      (dest && dest !== "document") ||
-      (method === "POST" && site && site !== "same-origin")
-    )
+    // Fail closed: every browser that can run the connector sends these headers.
+    if (dest !== "document" || (method === "POST" && site !== "same-origin"))
       return html(
         403,
         page("Cannot continue", "<p>Start again from Claude.</p>")
@@ -905,8 +958,7 @@ export function createApp({
       );
     let rel = rest || "index.html";
     if (rel.endsWith("/")) rel += "index.html";
-    let obj =
-      rel === "_site.json" ? null : await store.get(`sites/${slug}/${rel}`);
+    let obj = await store.get(`sites/${slug}/${rel}`);
     // Single-page apps: an unknown path without an extension is a client-side route.
     if (!obj && !rel.split("/").pop().includes(".")) {
       rel = "index.html";
@@ -929,7 +981,7 @@ export function createApp({
   }
 
   // ---------------------------------------------------------------- data API (browser, cookie auth)
-  async function dataApi(event, method, parts) {
+  async function dataApi(user, event, method, parts) {
     const [slug, key] = parts;
     try {
       if (method !== "GET") {
@@ -961,12 +1013,14 @@ export function createApp({
           return json(400, { error: "body must be JSON" });
         }
         await writeData(slug, key, value);
+        log("put_data", user, slug, { key });
         return json(200, { ok: true });
       }
       if (method === "DELETE") {
         await requireSite(slug);
         checkKey(key);
         await store.delete(`data/${slug}/${key}.json`);
+        log("delete_data", user, slug, { key });
         return json(200, { ok: true });
       }
       return json(405, { error: "method not allowed" });
@@ -996,13 +1050,14 @@ export function createApp({
     if (path === "/_auth/callback") {
       const t = new URLSearchParams(event.rawQueryString || "").get("t");
       const p = verify(t, secret, { aud: APP, now: now() });
-      if (!p) return redirect("/");
+      // Only a hand-off token is accepted here (each token type has one place it works).
+      if (!p || p.typ !== "handoff") return redirect("/");
       const session = sign(
-        { aud: APP, sub: p.sub, exp: secs() + SESSION_SECONDS },
+        { typ: "session", aud: APP, sub: p.sub, exp: secs() + SESSION_SECONDS },
         secret
       );
       return redirect(safePath(p.ret), [
-        cookie("gate", session, { maxAge: SESSION_SECONDS }),
+        cookie(COOKIE, session, { maxAge: SESSION_SECONDS }),
       ]);
     }
 
@@ -1030,7 +1085,7 @@ export function createApp({
     if (path === "/") return dashboard(user);
     const parts = path.split("/").slice(1);
     if (parts[0] === "api" && parts[1] === "data")
-      return dataApi(event, method, parts.slice(2));
+      return dataApi(user, event, method, parts.slice(2));
     if (parts[0] === "api") return json(404, { error: "not found" });
     if (method !== "GET" && method !== "HEAD")
       return respond(405, { allow: "GET, HEAD" }, "");
