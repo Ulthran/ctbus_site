@@ -1,3 +1,6 @@
+/* eslint-disable security/detect-non-literal-fs-filename --
+   local dev tool: every path is built from storage keys the service has already validated. */
+
 // Run the fam service locally with no AWS and no real sign-in:  node fam/dev/server.mjs  (http://localhost:8787)
 // Storage is the folder fam/dev/.data; the sample sites are loaded on first start. Anyone is "dev@example.com"
 // (or ?as=someone@example.com). The OAuth and MCP endpoints work for real, so you can point a client at /mcp.
@@ -94,40 +97,48 @@ async function seed() {
 }
 await seed();
 
-http
-  .createServer(async (req, res) => {
-    const url = new URL(req.url, ORIGIN);
-    // Stand-in for the auth service: /_dev-login/login?app=fam&return=/x signs in and bounces back.
-    if (url.pathname === "/_dev-login/login") {
-      const t = sign(
-        {
-          aud: "fam",
-          sub: url.searchParams.get("as") || "dev@example.com",
-          ret: url.searchParams.get("return") || "/",
-          exp: Date.now() / 1000 + 60,
-        },
-        SECRET
-      );
-      res.writeHead(302, {
-        location: `/_auth/callback?t=${encodeURIComponent(t)}`,
-      });
-      return res.end();
-    }
-    const chunks = [];
-    for await (const c of req) chunks.push(c);
-    const r = await app.handle({
-      rawPath: url.pathname,
-      rawQueryString: url.search.slice(1),
-      headers: Object.fromEntries(
-        Object.entries(req.headers).map(([k, v]) => [k, String(v)])
-      ),
-      requestContext: { http: { method: req.method } },
-      body: chunks.length ? Buffer.concat(chunks).toString("utf8") : undefined,
+async function serve(req, res) {
+  const url = new URL(req.url, ORIGIN);
+  // Stand-in for the auth service: /_dev-login/login?app=fam&return=/x signs in and bounces back.
+  if (url.pathname === "/_dev-login/login") {
+    const t = sign(
+      {
+        aud: "fam",
+        sub: url.searchParams.get("as") || "dev@example.com",
+        ret: url.searchParams.get("return") || "/",
+        exp: Date.now() / 1000 + 60,
+      },
+      SECRET
+    );
+    res.writeHead(302, {
+      location: `/_auth/callback?t=${encodeURIComponent(t)}`,
     });
-    const headers = { ...r.headers };
-    if (r.cookies?.length)
-      headers["set-cookie"] = r.cookies.map((c) => c.replace("; Secure", ""));
-    res.writeHead(r.statusCode, headers);
-    res.end(r.isBase64Encoded ? Buffer.from(r.body, "base64") : r.body);
+    return res.end();
+  }
+  const chunks = [];
+  for await (const c of req) chunks.push(c);
+  const r = await app.handle({
+    rawPath: url.pathname,
+    rawQueryString: url.search.slice(1),
+    headers: Object.fromEntries(
+      Object.entries(req.headers).map(([k, v]) => [k, String(v)])
+    ),
+    requestContext: { http: { method: req.method } },
+    body: chunks.length ? Buffer.concat(chunks).toString("utf8") : undefined,
+  });
+  const headers = { ...r.headers };
+  if (r.cookies?.length)
+    headers["set-cookie"] = r.cookies.map((c) => c.replace("; Secure", ""));
+  res.writeHead(r.statusCode, headers);
+  res.end(r.isBase64Encoded ? Buffer.from(r.body, "base64") : r.body);
+}
+
+http
+  .createServer((req, res) => {
+    serve(req, res).catch((e) => {
+      console.error(e);
+      res.writeHead(500);
+      res.end("server error");
+    });
   })
   .listen(PORT, () => console.log(`fam dev server on ${ORIGIN}`));

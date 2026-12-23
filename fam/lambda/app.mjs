@@ -39,9 +39,16 @@ export const RESERVED_SLUGS = new Set([
   "favicon.ico",
   "robots.txt",
 ]);
-const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
+// 1-40 characters: lowercase letters, digits and dashes, not starting or ending with a dash.
+const isSlug = (s) =>
+  typeof s === "string" &&
+  s.length >= 1 &&
+  s.length <= 40 &&
+  /^[a-z0-9-]+$/.test(s) &&
+  !s.startsWith("-") &&
+  !s.endsWith("-");
 const KEY_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/;
-const PATH_RE = /^[A-Za-z0-9._/-]{1,200}$/;
+const PATH_RE = /^[\w./-]{1,200}$/;
 export const LIMITS = {
   files: 100,
   deployBytes: 4 * 1024 * 1024,
@@ -341,11 +348,7 @@ export function createApp({
   }
 
   function checkSlug(slug) {
-    if (
-      typeof slug !== "string" ||
-      !SLUG_RE.test(slug) ||
-      RESERVED_SLUGS.has(slug)
-    )
+    if (typeof slug !== "string" || !isSlug(slug) || RESERVED_SLUGS.has(slug))
       throw new Error(
         "slug must be lowercase letters, digits and dashes (1-40 chars, not starting or ending with a dash), and not a reserved name"
       );
@@ -1033,7 +1036,7 @@ export function createApp({
       return respond(405, { allow: "GET, HEAD" }, "");
 
     const slug = parts[0];
-    if (!SLUG_RE.test(slug) || RESERVED_SLUGS.has(slug))
+    if (!isSlug(slug) || RESERVED_SLUGS.has(slug))
       return html(
         404,
         page("Not found", '<p><a href="/">Back to the dashboard</a></p>')
