@@ -62,6 +62,7 @@ resource "aws_iam_role_policy" "notion_token" {
 # ---------------------------------------------------------------------------
 
 resource "aws_lambda_function" "notion_automations" {
+  #checkov:skip=CKV_AWS_173:The environment holds only non-secret Notion database IDs; the token is in SSM
   function_name                  = "notion-automations"
   role                           = aws_iam_role.notion_automations.arn
   handler                        = "handler.handler"
