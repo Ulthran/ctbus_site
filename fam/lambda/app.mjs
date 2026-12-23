@@ -1,0 +1,1008 @@
+// fam.charliebushman.com: a sandbox where family members publish small single-page sites without running any
+// hosting. One Lambda serves the dashboard, the hosted sites, a JSON data API and an MCP server (so Claude
+// Desktop can deploy). Everything is behind the shared sign-in (auth.charliebushman.com, app "fam").
+//
+// createApp() takes its dependencies (storage, secret, access check, clock), so the same code runs in Lambda
+// (index.mjs), in the local dev server and in tests.
+import { createHmac } from "node:crypto";
+import {
+  sign,
+  verify,
+  randomToken,
+  pkceChallenge,
+  parseCookies,
+  cookie,
+  safePath,
+  escapeHtml,
+  html,
+  json,
+  respond,
+  redirect,
+} from "./lib.mjs";
+
+export const APP = "fam";
+export const SESSION_SECONDS = 8 * 3600;
+const ACCESS_TOKEN_SECONDS = 3600;
+const REFRESH_TOKEN_SECONDS = 30 * 24 * 3600;
+const CODE_SECONDS = 60;
+
+export const RESERVED_SLUGS = new Set([
+  "api",
+  "mcp",
+  "oauth",
+  "auth",
+  "_auth",
+  "admin",
+  "assets",
+  "static",
+  "health",
+  "favicon.ico",
+  "robots.txt",
+]);
+const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
+const KEY_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/;
+const PATH_RE = /^[A-Za-z0-9._/-]{1,200}$/;
+export const LIMITS = {
+  files: 100,
+  deployBytes: 4 * 1024 * 1024,
+  dataBytes: 256 * 1024,
+  sites: 50,
+  keysPerSite: 200,
+};
+
+const MIME = {
+  html: "text/html; charset=utf-8",
+  htm: "text/html; charset=utf-8",
+  css: "text/css; charset=utf-8",
+  js: "text/javascript; charset=utf-8",
+  mjs: "text/javascript; charset=utf-8",
+  json: "application/json",
+  txt: "text/plain; charset=utf-8",
+  md: "text/markdown; charset=utf-8",
+  svg: "image/svg+xml",
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  gif: "image/gif",
+  webp: "image/webp",
+  ico: "image/x-icon",
+  woff: "font/woff",
+  woff2: "font/woff2",
+  wasm: "application/wasm",
+  map: "application/json",
+};
+const mimeOf = (p) =>
+  MIME[p.split(".").pop().toLowerCase()] || "application/octet-stream";
+const isText = (type) =>
+  type.startsWith("text/") ||
+  type.startsWith("application/json") ||
+  type.includes("svg") ||
+  type.includes("javascript");
+
+// Hosted sites share one origin, so they may only talk to themselves: no fetch/XHR/WebSocket to elsewhere.
+// Scripts and styles may come from the usual CDNs, since AI-built pages often load React or Tailwind from one.
+const CDNS =
+  "https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com";
+export const SITE_CSP = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline' ${CDNS}`,
+  `style-src 'self' 'unsafe-inline' ${CDNS} https://fonts.googleapis.com`,
+  `font-src 'self' data: ${CDNS} https://fonts.gstatic.com`,
+  "img-src 'self' data: blob: https:",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
+// Claude's connector callback, and RFC 8252 loopback redirects (Claude Code). Nothing else may be registered.
+export function redirectAllowed(uri, registered) {
+  let u;
+  try {
+    u = new URL(uri);
+  } catch {
+    return false;
+  }
+  const loopback = (x) =>
+    x.protocol === "http:" && ["localhost", "127.0.0.1"].includes(x.hostname);
+  const fixed = [
+    "https://claude.ai/api/mcp/auth_callback",
+    "https://claude.com/api/mcp/auth_callback",
+  ];
+  if (registered) {
+    return registered.some((r) => {
+      if (r === uri) return true;
+      try {
+        const a = new URL(r);
+        return (
+          loopback(a) &&
+          loopback(u) &&
+          a.hostname === u.hostname &&
+          a.pathname === u.pathname
+        );
+      } catch {
+        return false;
+      }
+    });
+  }
+  return fixed.includes(uri) || (loopback(u) && !u.search && !u.hash);
+}
+
+const TOOLS = [
+  {
+    name: "guide",
+    description:
+      "Read this first. Explains how fam sites work: where files live, what a site can and cannot do, how to store data, and how to deploy.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "list_sites",
+    description: "List every site on fam.charliebushman.com.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "get_site",
+    description:
+      "Describe one site: its title, owner and file list. Use read_file to fetch a file before changing it.",
+    inputSchema: {
+      type: "object",
+      properties: { slug: { type: "string" } },
+      required: ["slug"],
+    },
+  },
+  {
+    name: "read_file",
+    description: "Read one text file of a site (to iterate on it).",
+    inputSchema: {
+      type: "object",
+      properties: { slug: { type: "string" }, path: { type: "string" } },
+      required: ["slug", "path"],
+    },
+  },
+  {
+    name: "deploy_site",
+    description:
+      "Create or update a site you own. Sends the complete set of files; files not listed are removed unless keep_other_files is true. Needs an index.html. The site goes live at https://fam.charliebushman.com/<slug>/.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        slug: {
+          type: "string",
+          description:
+            "lowercase letters, digits and dashes, e.g. grocery-list",
+        },
+        title: { type: "string" },
+        description: { type: "string" },
+        files: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              path: {
+                type: "string",
+                description: "relative, e.g. index.html or css/app.css",
+              },
+              content: { type: "string" },
+              encoding: { type: "string", enum: ["utf8", "base64"] },
+            },
+            required: ["path", "content"],
+          },
+        },
+        keep_other_files: { type: "boolean" },
+      },
+      required: ["slug", "title", "files"],
+    },
+  },
+  {
+    name: "delete_site",
+    description:
+      "Permanently delete a site you own, and optionally its data. Ask the user to confirm first.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        slug: { type: "string" },
+        delete_data: { type: "boolean" },
+      },
+      required: ["slug"],
+    },
+  },
+  {
+    name: "list_data",
+    description: "List the data keys a site has stored.",
+    inputSchema: {
+      type: "object",
+      properties: { slug: { type: "string" } },
+      required: ["slug"],
+    },
+  },
+  {
+    name: "read_data",
+    description: "Read one JSON data value of a site.",
+    inputSchema: {
+      type: "object",
+      properties: { slug: { type: "string" }, key: { type: "string" } },
+      required: ["slug", "key"],
+    },
+  },
+  {
+    name: "write_data",
+    description:
+      "Write one JSON data value of a site you own (for seeding or fixing data).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        slug: { type: "string" },
+        key: { type: "string" },
+        value: {},
+      },
+      required: ["slug", "key", "value"],
+    },
+  },
+];
+
+const GUIDE = `# Building a fam site
+
+A fam site is a small single-page web app made of static files. Claude can write it, deploy it with deploy_site, and the family opens it at https://fam.charliebushman.com/<slug>/ from any device. There is no server to run.
+
+## Rules for the files
+- Always include index.html. Everything else is optional (css, js, images).
+- Use RELATIVE paths for your own files ("app.js", "css/app.css", "./img/logo.png"), never "/app.js": the site lives under /<slug>/, not at the root.
+- Keep it small: at most ${LIMITS.files} files and ${LIMITS.deployBytes / 1024 / 1024} MB per deploy. Send images as base64 (encoding: "base64").
+- Plain HTML, CSS and JavaScript work best. You may load libraries (React, Vue, Tailwind, Chart.js...) from cdn.jsdelivr.net, unpkg.com or cdnjs.cloudflare.com.
+- Pages may only talk to their own site. fetch() to other websites is blocked, so there are no third-party APIs. Images from any https site are fine.
+- Eval and new Function() are blocked. Inline <script> and <style> are fine.
+
+## Saving data (no database)
+Each site has its own JSON store, shared by everyone who can open the site. Use it from the page:
+- Read:   const r = await fetch("../api/data/<slug>/<key>"); const value = r.ok ? await r.json() : null;
+- Write:  await fetch("../api/data/<slug>/<key>", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(value) });
+- Delete: fetch(..., { method: "DELETE" });  List keys: GET ../api/data/<slug>
+Replace <slug> with the site's slug. <key> is lowercase letters, digits, ".", "-" or "_" (max 64 chars). Each value is at most ${LIMITS.dataBytes / 1024} KB of JSON, and a site has at most ${LIMITS.keysPerSite} keys. Last write wins, so keep one value per thing (e.g. one key per list) and re-read before writing when several people edit at once.
+
+## Workflow
+1. Call list_sites to see what exists. To change an existing site, call get_site and read_file for the files first.
+2. Write the complete site and call deploy_site. Tell the user the URL.
+3. Only the site's owner can redeploy or delete it. Everyone in the family can open it and use its data.
+4. Everyone who can sign in can see every site and its data. Do not put secrets in a site.`;
+
+const text = (t, isError = false) => ({
+  content: [{ type: "text", text: t }],
+  ...(isError ? { isError: true } : {}),
+});
+
+export function createApp({
+  store,
+  secret,
+  isAllowed,
+  origin = "https://fam.charliebushman.com",
+  authOrigin = "https://auth.charliebushman.com",
+  now = () => Date.now() / 1000,
+}) {
+  // OAuth tokens use a key derived from the app secret, so they can never be mistaken for the sign-in cookie.
+  const oauthKey = createHmac("sha256", secret)
+    .update("fam-oauth-v1")
+    .digest("hex");
+  const secs = () => Math.floor(now());
+
+  const signIn = (path) =>
+    redirect(
+      `${authOrigin}/login?app=${APP}&return=${encodeURIComponent(safePath(path))}`
+    );
+
+  function currentUser(event) {
+    const c = parseCookies(
+      event.headers?.cookie || (event.cookies || []).join("; ")
+    );
+    const p = verify(c.gate, secret, { aud: APP, now: now() });
+    return p ? p.sub : null;
+  }
+
+  function bearerUser(event) {
+    const h = event.headers?.authorization || "";
+    const t = /^Bearer (.+)$/i.exec(h)?.[1];
+    const p = t && verify(t, oauthKey, { aud: "mcp", now: now() });
+    return p && p.typ === "access" ? p.sub : null;
+  }
+
+  // ---------------------------------------------------------------- storage helpers
+  const metaKey = (slug) => `sites/${slug}/_site.json`;
+  async function readMeta(slug) {
+    const o = await store.get(metaKey(slug));
+    return o ? JSON.parse(o.body.toString("utf8")) : null;
+  }
+  async function listSites() {
+    const keys = await store.list("sites/");
+    const slugs = keys
+      .filter((k) => k.key.endsWith("/_site.json"))
+      .map((k) => k.key.split("/")[1]);
+    const metas = await Promise.all(slugs.map(readMeta));
+    return metas.filter(Boolean).sort((a, b) => a.slug.localeCompare(b.slug));
+  }
+
+  function checkSlug(slug) {
+    if (
+      typeof slug !== "string" ||
+      !SLUG_RE.test(slug) ||
+      RESERVED_SLUGS.has(slug)
+    )
+      throw new Error(
+        "slug must be lowercase letters, digits and dashes (1-40 chars, not starting or ending with a dash), and not a reserved name"
+      );
+  }
+  function checkKey(key) {
+    if (typeof key !== "string" || !KEY_RE.test(key))
+      throw new Error(
+        "key must be lowercase letters, digits, '.', '-' or '_' (max 64 chars)"
+      );
+  }
+  function checkPath(p) {
+    if (
+      typeof p !== "string" ||
+      !PATH_RE.test(p) ||
+      p.startsWith("/") ||
+      p.endsWith("/") ||
+      p.split("/").some((seg) => seg === "" || seg === "." || seg === "..") ||
+      p === "_site.json"
+    )
+      throw new Error(`bad file path: ${String(p).slice(0, 80)}`);
+  }
+
+  // ---------------------------------------------------------------- operations (shared by MCP and the API)
+  async function deploySite(user, a) {
+    checkSlug(a.slug);
+    if (typeof a.title !== "string" || !a.title.trim() || a.title.length > 80)
+      throw new Error("title is required (max 80 chars)");
+    if (
+      !Array.isArray(a.files) ||
+      a.files.length === 0 ||
+      a.files.length > LIMITS.files
+    )
+      throw new Error(`files must be a list of 1-${LIMITS.files} files`);
+    const seen = new Set();
+    let total = 0;
+    const prepared = a.files.map((f) => {
+      checkPath(f.path);
+      if (seen.has(f.path)) throw new Error(`duplicate path ${f.path}`);
+      seen.add(f.path);
+      if (typeof f.content !== "string")
+        throw new Error(`${f.path}: content must be a string`);
+      const body =
+        f.encoding === "base64"
+          ? Buffer.from(f.content, "base64")
+          : Buffer.from(f.content, "utf8");
+      total += body.length;
+      return { path: f.path, body };
+    });
+    if (!seen.has("index.html")) throw new Error("a site needs an index.html");
+    if (total > LIMITS.deployBytes)
+      throw new Error(
+        `deploy too large (${total} bytes; limit ${LIMITS.deployBytes})`
+      );
+
+    const existing = await readMeta(a.slug);
+    if (existing && existing.owner !== user)
+      throw new Error(
+        `${a.slug} belongs to ${existing.owner.split("@")[0]}; only the owner can change it`
+      );
+    if (!existing && (await listSites()).length >= LIMITS.sites)
+      throw new Error("the family sandbox is full; delete an old site first");
+
+    await Promise.all(
+      prepared.map((f) =>
+        store.put(`sites/${a.slug}/${f.path}`, f.body, mimeOf(f.path))
+      )
+    );
+    if (!a.keep_other_files) {
+      const old = await store.list(`sites/${a.slug}/`);
+      await Promise.all(
+        old
+          .map((o) => o.key.slice(`sites/${a.slug}/`.length))
+          .filter((rel) => rel !== "_site.json" && !seen.has(rel))
+          .map((rel) => store.delete(`sites/${a.slug}/${rel}`))
+      );
+    }
+    const meta = {
+      slug: a.slug,
+      title: a.title.trim(),
+      description: String(a.description || "").slice(0, 200),
+      owner: user,
+      created: existing?.created || secs(),
+      updated: secs(),
+      files: prepared.length,
+    };
+    await store.put(
+      metaKey(a.slug),
+      Buffer.from(JSON.stringify(meta)),
+      "application/json"
+    );
+    return meta;
+  }
+
+  async function deleteSite(user, a) {
+    checkSlug(a.slug);
+    const meta = await readMeta(a.slug);
+    if (!meta) throw new Error(`no site ${a.slug}`);
+    if (meta.owner !== user)
+      throw new Error("only the owner can delete a site");
+    for (const prefix of [
+      `sites/${a.slug}/`,
+      ...(a.delete_data ? [`data/${a.slug}/`] : []),
+    ]) {
+      const keys = await store.list(prefix);
+      await Promise.all(keys.map((k) => store.delete(k.key)));
+    }
+    return `deleted ${a.slug}${a.delete_data ? " and its data" : " (its data was kept)"}`;
+  }
+
+  async function requireSite(slug) {
+    checkSlug(slug);
+    const meta = await readMeta(slug);
+    if (!meta) throw new Error(`no site ${slug}`);
+    return meta;
+  }
+
+  async function listData(slug) {
+    await requireSite(slug);
+    return (await store.list(`data/${slug}/`)).map((k) =>
+      k.key.slice(`data/${slug}/`.length).replace(/\.json$/, "")
+    );
+  }
+  async function readData(slug, key) {
+    await requireSite(slug);
+    checkKey(key);
+    const o = await store.get(`data/${slug}/${key}.json`);
+    return o ? JSON.parse(o.body.toString("utf8")) : undefined;
+  }
+  async function writeData(slug, key, value) {
+    await requireSite(slug);
+    checkKey(key);
+    const body = Buffer.from(JSON.stringify(value));
+    if (body.length > LIMITS.dataBytes)
+      throw new Error(
+        `value too large (${body.length} bytes; limit ${LIMITS.dataBytes})`
+      );
+    const keys = await listData(slug);
+    if (!keys.includes(key) && keys.length >= LIMITS.keysPerSite)
+      throw new Error(`a site may have at most ${LIMITS.keysPerSite} keys`);
+    await store.put(`data/${slug}/${key}.json`, body, "application/json");
+  }
+
+  // ---------------------------------------------------------------- MCP
+  async function callTool(user, name, a = {}) {
+    try {
+      switch (name) {
+        case "guide":
+          return text(GUIDE);
+        case "list_sites": {
+          const sites = await listSites();
+          return text(
+            sites.length
+              ? sites
+                  .map(
+                    (s) =>
+                      `${s.slug}: ${s.title} (owner ${s.owner.split("@")[0]}) ${origin}/${s.slug}/`
+                  )
+                  .join("\n")
+              : "No sites yet."
+          );
+        }
+        case "get_site": {
+          const meta = await requireSite(a.slug);
+          const files = (await store.list(`sites/${a.slug}/`))
+            .map((k) => k.key.slice(`sites/${a.slug}/`.length))
+            .filter((p) => p !== "_site.json");
+          return text(
+            JSON.stringify(
+              { ...meta, url: `${origin}/${a.slug}/`, fileList: files },
+              null,
+              2
+            )
+          );
+        }
+        case "read_file": {
+          await requireSite(a.slug);
+          checkPath(a.path);
+          const o = await store.get(`sites/${a.slug}/${a.path}`);
+          if (!o) return text(`no file ${a.path}`, true);
+          return isText(mimeOf(a.path))
+            ? text(o.body.toString("utf8"))
+            : text(`${a.path} is binary (${o.body.length} bytes)`, true);
+        }
+        case "deploy_site": {
+          const meta = await deploySite(user, a);
+          return text(
+            `Deployed ${meta.files} files. Live at ${origin}/${meta.slug}/`
+          );
+        }
+        case "delete_site":
+          return text(await deleteSite(user, a));
+        case "list_data":
+          return text(JSON.stringify(await listData(a.slug)));
+        case "read_data": {
+          const v = await readData(a.slug, a.key);
+          return v === undefined
+            ? text("no such key", true)
+            : text(JSON.stringify(v, null, 2));
+        }
+        case "write_data": {
+          const meta = await requireSite(a.slug);
+          if (meta.owner !== user)
+            throw new Error("only the owner can write data from here");
+          await writeData(a.slug, a.key, a.value);
+          return text("ok");
+        }
+        default:
+          return text(`unknown tool ${name}`, true);
+      }
+    } catch (e) {
+      return text(e.message, true);
+    }
+  }
+
+  const SUPPORTED = ["2025-11-25", "2025-06-18", "2025-03-26"];
+  async function rpc(user, msg) {
+    const reply = (result) => ({ jsonrpc: "2.0", id: msg.id, result });
+    const fail = (code, message) => ({
+      jsonrpc: "2.0",
+      id: msg.id ?? null,
+      error: { code, message },
+    });
+    if (msg.id === undefined) return null; // a notification
+    switch (msg.method) {
+      case "initialize": {
+        const want = msg.params?.protocolVersion;
+        return reply({
+          protocolVersion: SUPPORTED.includes(want) ? want : SUPPORTED[0],
+          capabilities: { tools: {} },
+          serverInfo: { name: "fam", version: "1.0.0" },
+          instructions:
+            "Call the guide tool first. It explains how fam sites are built, stored and deployed.",
+        });
+      }
+      case "ping":
+        return reply({});
+      case "tools/list":
+        return reply({ tools: TOOLS });
+      case "tools/call":
+        return reply(
+          await callTool(user, msg.params?.name, msg.params?.arguments)
+        );
+      default:
+        return fail(-32601, `method not found: ${msg.method}`);
+    }
+  }
+
+  async function mcp(event, method) {
+    const user = bearerUser(event);
+    if (!user || !(await isAllowed(user)))
+      return respond(
+        401,
+        {
+          "www-authenticate": `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource"`,
+          "content-type": "application/json",
+        },
+        JSON.stringify({ error: "unauthorized" })
+      );
+    if (method !== "POST") return respond(405, { allow: "POST" }, "");
+    let body;
+    try {
+      body = JSON.parse(bodyText(event));
+    } catch {
+      return json(400, {
+        jsonrpc: "2.0",
+        id: null,
+        error: { code: -32700, message: "parse error" },
+      });
+    }
+    const out = Array.isArray(body)
+      ? (await Promise.all(body.map((m) => rpc(user, m)))).filter(Boolean)
+      : await rpc(user, body);
+    if (out === null || (Array.isArray(out) && out.length === 0))
+      return respond(202, {}, "");
+    return json(200, out);
+  }
+
+  // ---------------------------------------------------------------- OAuth (so Claude's connector can sign in)
+  const oauthError = (status, error, description) =>
+    json(status, { error, error_description: description });
+
+  function metadata(path) {
+    if (path.startsWith("/.well-known/oauth-protected-resource"))
+      return json(200, {
+        resource: `${origin}/mcp`,
+        authorization_servers: [origin],
+        bearer_methods_supported: ["header"],
+        scopes_supported: ["fam"],
+      });
+    return json(200, {
+      issuer: origin,
+      authorization_endpoint: `${origin}/oauth/authorize`,
+      token_endpoint: `${origin}/oauth/token`,
+      registration_endpoint: `${origin}/oauth/register`,
+      response_types_supported: ["code"],
+      grant_types_supported: ["authorization_code", "refresh_token"],
+      code_challenge_methods_supported: ["S256"],
+      token_endpoint_auth_methods_supported: ["none"],
+      scopes_supported: ["fam", "offline_access"],
+    });
+  }
+
+  function register(event) {
+    let req;
+    try {
+      req = JSON.parse(bodyText(event));
+    } catch {
+      return oauthError(400, "invalid_client_metadata", "body must be JSON");
+    }
+    const uris = req.redirect_uris;
+    if (
+      !Array.isArray(uris) ||
+      uris.length === 0 ||
+      !uris.every((u) => redirectAllowed(u))
+    )
+      return oauthError(
+        400,
+        "invalid_redirect_uri",
+        "redirect_uri is not allowed"
+      );
+    // Stateless: the client id carries its redirect URIs, signed, so nothing is stored.
+    const clientId = sign(
+      { typ: "client", uris, exp: secs() + 365 * 24 * 3600 },
+      oauthKey
+    );
+    return json(201, {
+      client_id: clientId,
+      client_name: String(req.client_name || "client").slice(0, 80),
+      redirect_uris: uris,
+      grant_types: ["authorization_code", "refresh_token"],
+      response_types: ["code"],
+      token_endpoint_auth_method: "none",
+    });
+  }
+
+  function clientOf(clientId) {
+    const p = verify(clientId, oauthKey, { now: now() });
+    return p && p.typ === "client" ? p : null;
+  }
+
+  function authorizeParams(q) {
+    const client = clientOf(q.client_id);
+    if (!client || !redirectAllowed(q.redirect_uri, client.uris))
+      return { fatal: "Unknown client or redirect address." };
+    const bounce = (error) => ({
+      bounce: `${q.redirect_uri}${q.redirect_uri.includes("?") ? "&" : "?"}error=${error}${q.state ? `&state=${encodeURIComponent(q.state)}` : ""}`,
+    });
+    if (q.response_type !== "code") return bounce("unsupported_response_type");
+    if (q.code_challenge_method !== "S256" || !q.code_challenge)
+      return bounce("invalid_request");
+    return { client };
+  }
+
+  async function authorize(event, method) {
+    const user = currentUser(event);
+    const query = Object.fromEntries(
+      new URLSearchParams(event.rawQueryString || "")
+    );
+    const q =
+      method === "POST"
+        ? Object.fromEntries(new URLSearchParams(bodyText(event)))
+        : query;
+    if (!user) {
+      if (method === "POST") return redirect("/");
+      return signIn(`/oauth/authorize?${event.rawQueryString || ""}`);
+    }
+    if (!(await isAllowed(user)))
+      return html(
+        403,
+        page("No access", "<p>This account is not on the family list.</p>")
+      );
+    const check = authorizeParams(q);
+    if (check.fatal)
+      return html(
+        400,
+        page("Cannot continue", `<p>${escapeHtml(check.fatal)}</p>`)
+      );
+    if (check.bounce) return redirect(check.bounce);
+
+    if (method === "GET") {
+      const csrf = sign(
+        { typ: "csrf", sub: user, exp: secs() + 600 },
+        oauthKey
+      );
+      const fields = [
+        "client_id",
+        "redirect_uri",
+        "state",
+        "code_challenge",
+        "code_challenge_method",
+        "response_type",
+      ]
+        .map(
+          (k) =>
+            `<input type="hidden" name="${k}" value="${escapeHtml(q[k] || "")}">`
+        )
+        .join("");
+      const host = new URL(q.redirect_uri).host;
+      return html(
+        200,
+        page(
+          "Connect Claude",
+          `<p>Let <b>${escapeHtml(host)}</b> list, read and deploy fam sites as <b>${escapeHtml(user)}</b>?</p>
+<form method="post" action="/oauth/authorize">${fields}<input type="hidden" name="csrf" value="${csrf}">
+<button type="submit">Allow</button> <a href="${escapeHtml(origin)}/">Cancel</a></form>`
+        )
+      );
+    }
+
+    const c = verify(q.csrf, oauthKey, { now: now() });
+    if (!c || c.typ !== "csrf" || c.sub !== user)
+      return html(
+        400,
+        page(
+          "Cannot continue",
+          "<p>That page expired. Start again from Claude.</p>"
+        )
+      );
+    const code = sign(
+      {
+        typ: "code",
+        sub: user,
+        cid: q.client_id,
+        ru: q.redirect_uri,
+        cc: q.code_challenge,
+        exp: secs() + CODE_SECONDS,
+      },
+      oauthKey
+    );
+    const sep = q.redirect_uri.includes("?") ? "&" : "?";
+    return redirect(
+      `${q.redirect_uri}${sep}code=${encodeURIComponent(code)}${q.state ? `&state=${encodeURIComponent(q.state)}` : ""}`
+    );
+  }
+
+  const issue = (user, clientId) => ({
+    access_token: sign(
+      {
+        typ: "access",
+        aud: "mcp",
+        sub: user,
+        exp: secs() + ACCESS_TOKEN_SECONDS,
+      },
+      oauthKey
+    ),
+    token_type: "Bearer",
+    expires_in: ACCESS_TOKEN_SECONDS,
+    refresh_token: sign(
+      {
+        typ: "refresh",
+        sub: user,
+        cid: clientId,
+        jti: randomToken(8),
+        exp: secs() + REFRESH_TOKEN_SECONDS,
+      },
+      oauthKey
+    ),
+    scope: "fam",
+  });
+
+  async function token(event) {
+    const type = event.headers?.["content-type"] || "";
+    let q;
+    try {
+      q = type.includes("json")
+        ? JSON.parse(bodyText(event))
+        : Object.fromEntries(new URLSearchParams(bodyText(event)));
+    } catch {
+      return oauthError(400, "invalid_request", "unreadable body");
+    }
+    if (q.grant_type === "authorization_code") {
+      const c = verify(q.code, oauthKey, { now: now() });
+      if (
+        !c ||
+        c.typ !== "code" ||
+        c.cid !== q.client_id ||
+        c.ru !== q.redirect_uri ||
+        typeof q.code_verifier !== "string" ||
+        pkceChallenge(q.code_verifier) !== c.cc
+      )
+        return oauthError(400, "invalid_grant", "code is invalid or expired");
+      if (!(await isAllowed(c.sub)))
+        return oauthError(400, "invalid_grant", "access removed");
+      return json(200, issue(c.sub, c.cid));
+    }
+    if (q.grant_type === "refresh_token") {
+      const r = verify(q.refresh_token, oauthKey, { now: now() });
+      if (!r || r.typ !== "refresh" || (q.client_id && r.cid !== q.client_id))
+        return oauthError(
+          400,
+          "invalid_grant",
+          "refresh token is invalid or expired"
+        );
+      // Re-checked on every refresh, so removing someone from the list cuts them off within an hour.
+      if (!(await isAllowed(r.sub)))
+        return oauthError(400, "invalid_grant", "access removed");
+      return json(200, issue(r.sub, r.cid));
+    }
+    return oauthError(
+      400,
+      "unsupported_grant_type",
+      "use authorization_code or refresh_token"
+    );
+  }
+
+  // ---------------------------------------------------------------- pages
+  const page = (title, body) =>
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#1f2933}a{color:#0b6e4f}.card{border:1px solid #d0d7de;border-radius:10px;padding:1rem;margin:.75rem 0}.card h2{margin:.1rem 0}.muted{color:#616e7c;font-size:.9rem}code{background:#f0f3f5;padding:.1rem .3rem;border-radius:4px}button{font:inherit;padding:.4rem 1rem;border-radius:8px;border:1px solid #0b6e4f;background:#0b6e4f;color:#fff;cursor:pointer}</style></head><body><h1>${escapeHtml(title)}</h1>${body}</body></html>`;
+
+  async function dashboard(user) {
+    const sites = await listSites();
+    const cards = sites.length
+      ? sites
+          .map(
+            (s) =>
+              `<div class="card"><h2><a href="/${escapeHtml(s.slug)}/">${escapeHtml(s.title)}</a></h2><div>${escapeHtml(s.description)}</div><div class="muted">/${escapeHtml(s.slug)}/ · by ${escapeHtml(s.owner.split("@")[0])} · updated ${new Date(s.updated * 1000).toISOString().slice(0, 10)}</div></div>`
+          )
+          .join("")
+      : "<p>No sites yet. Ask Claude to build one!</p>";
+    return html(
+      200,
+      page(
+        "Family sandbox",
+        `<p class="muted">Signed in as ${escapeHtml(user)}</p>${cards}
+<div class="card"><h2>Build your own</h2><p>In Claude Desktop add a custom connector with this address, sign in when asked, then tell Claude what you want to make:</p><p><code>${escapeHtml(origin)}/mcp</code></p></div>`
+      )
+    );
+  }
+
+  async function serveSite(slug, rest) {
+    const meta = await readMeta(slug);
+    if (!meta)
+      return html(
+        404,
+        page(
+          "Not found",
+          `<p>There is no site called ${escapeHtml(slug)}.</p><p><a href="/">Back to the dashboard</a></p>`
+        )
+      );
+    let rel = rest || "index.html";
+    if (rel.endsWith("/")) rel += "index.html";
+    let obj =
+      rel === "_site.json" ? null : await store.get(`sites/${slug}/${rel}`);
+    // Single-page apps: an unknown path without an extension is a client-side route.
+    if (!obj && !rel.split("/").pop().includes(".")) {
+      rel = "index.html";
+      obj = await store.get(`sites/${slug}/index.html`);
+    }
+    if (!obj)
+      return respond(404, { "content-type": "text/plain" }, "not found");
+    const type = mimeOf(rel);
+    const headers = {
+      "content-type": type,
+      "cache-control": "no-cache",
+      "content-security-policy": SITE_CSP,
+    };
+    return isText(type)
+      ? respond(200, headers, obj.body.toString("utf8"))
+      : {
+          ...respond(200, headers, obj.body.toString("base64")),
+          isBase64Encoded: true,
+        };
+  }
+
+  // ---------------------------------------------------------------- data API (browser, cookie auth)
+  async function dataApi(event, method, parts) {
+    const [slug, key] = parts;
+    try {
+      if (method !== "GET") {
+        // Same-origin pages only: refuse cross-site requests and non-JSON bodies (which force a preflight).
+        const site = event.headers?.["sec-fetch-site"];
+        if (site && !["same-origin", "none"].includes(site))
+          return json(403, { error: "cross-site writes are not allowed" });
+        if (
+          method === "PUT" &&
+          !(event.headers?.["content-type"] || "").includes("application/json")
+        )
+          return json(415, { error: "send content-type: application/json" });
+      }
+      if (!key) {
+        if (method !== "GET") return json(405, { error: "method not allowed" });
+        return json(200, await listData(slug));
+      }
+      if (method === "GET") {
+        const v = await readData(slug, key);
+        return v === undefined
+          ? json(404, { error: "no such key" })
+          : json(200, v);
+      }
+      if (method === "PUT") {
+        let value;
+        try {
+          value = JSON.parse(bodyText(event));
+        } catch {
+          return json(400, { error: "body must be JSON" });
+        }
+        await writeData(slug, key, value);
+        return json(200, { ok: true });
+      }
+      if (method === "DELETE") {
+        await requireSite(slug);
+        checkKey(key);
+        await store.delete(`data/${slug}/${key}.json`);
+        return json(200, { ok: true });
+      }
+      return json(405, { error: "method not allowed" });
+    } catch (e) {
+      return json(400, { error: e.message });
+    }
+  }
+
+  // ---------------------------------------------------------------- entry point
+  function bodyText(event) {
+    if (!event.body) return "";
+    return event.isBase64Encoded
+      ? Buffer.from(event.body, "base64").toString("utf8")
+      : event.body;
+  }
+
+  async function handle(event) {
+    const method = event.requestContext?.http?.method || "GET";
+    const path = event.rawPath || "/";
+
+    // Public: discovery, registration, token exchange, the sign-in hand-off.
+    if (path.startsWith("/.well-known/oauth-")) return metadata(path);
+    if (path === "/oauth/register" && method === "POST") return register(event);
+    if (path === "/oauth/token" && method === "POST") return token(event);
+    if (path === "/mcp") return mcp(event, method);
+
+    if (path === "/_auth/callback") {
+      const t = new URLSearchParams(event.rawQueryString || "").get("t");
+      const p = verify(t, secret, { aud: APP, now: now() });
+      if (!p) return redirect("/");
+      const session = sign(
+        { aud: APP, sub: p.sub, exp: secs() + SESSION_SECONDS },
+        secret
+      );
+      return redirect(safePath(p.ret), [
+        cookie("gate", session, { maxAge: SESSION_SECONDS }),
+      ]);
+    }
+
+    if (path === "/oauth/authorize" && ["GET", "POST"].includes(method))
+      return authorize(event, method);
+
+    // Everything below needs the browser sign-in and a place on the family list.
+    const user = currentUser(event);
+    if (!user)
+      return signIn(
+        path + (event.rawQueryString ? `?${event.rawQueryString}` : "")
+      );
+    if (!(await isAllowed(user)))
+      return html(
+        403,
+        page(
+          "No access",
+          "<p>This account is not on the family list. Ask Charlie.</p>"
+        )
+      );
+
+    if (path === "/") return dashboard(user);
+    const parts = path.split("/").slice(1);
+    if (parts[0] === "api" && parts[1] === "data")
+      return dataApi(event, method, parts.slice(2));
+    if (parts[0] === "api") return json(404, { error: "not found" });
+    if (method !== "GET" && method !== "HEAD")
+      return respond(405, { allow: "GET, HEAD" }, "");
+
+    const slug = parts[0];
+    if (!SLUG_RE.test(slug) || RESERVED_SLUGS.has(slug))
+      return html(
+        404,
+        page("Not found", '<p><a href="/">Back to the dashboard</a></p>')
+      );
+    if (parts.length === 1) return redirect(`/${slug}/`);
+    return serveSite(slug, parts.slice(1).join("/"));
+  }
+
+  return { handle };
+}

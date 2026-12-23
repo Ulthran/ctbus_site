@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Family counter</title>
+    <style>
+      body { font: 20px system-ui, sans-serif; text-align: center; margin-top: 4rem; }
+      #n { font-size: 5rem; }
+      button { font: inherit; padding: 0.5rem 1.5rem; }
+    </style>
+  </head>
+  <body>
+    <h1>How many times have we said "pizza"?</h1>
+    <div id="n">0</div>
+    <button id="plus">+1</button>
+    <script>
+      const API = "../api/data/counter/count";
+      const out = document.getElementById("n");
+      async function get() {
+        const r = await fetch(API);
+        return r.ok ? await r.json() : 0;
+      }
+      async function show() { out.textContent = await get(); }
+      document.getElementById("plus").onclick = async () => {
+        const next = (await get()) + 1;
+        await fetch(API, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(next) });
+        show();
+      };
+      show();
+    </script>
+  </body>
+</html>

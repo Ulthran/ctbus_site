@@ -1,0 +1,6 @@
+body { font: 18px/1.5 system-ui, sans-serif; background: #f6f8fa; margin: 0; }
+main { max-width: 32rem; margin: 2rem auto; padding: 0 1rem; }
+form { display: flex; gap: 0.5rem; }
+input { flex: 1; padding: 0.5rem; font: inherit; }
+button { padding: 0.5rem 1rem; font: inherit; }
+li { background: #fff; border: 1px solid #d0d7de; border-radius: 8px; padding: 0.5rem 0.75rem; margin: 0.5rem 0; display: flex; justify-content: space-between; }
