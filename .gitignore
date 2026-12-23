@@ -50,3 +50,4 @@ wh40k/**/*.db
 client_secret*.json
 # fam local dev server data
 fam/dev/.data/
+fam/terraform/build/
