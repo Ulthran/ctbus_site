@@ -31,6 +31,7 @@ updates:
   - package-ecosystem: pip
     directories:
       - /jupyter
+      - /wh40k/app
     schedule:
       interval: weekly
     cooldown:
@@ -47,6 +48,7 @@ updates:
       - /games
       - /jupyter
       - /spotify/terraform
+      - /wh40k/terraform
     schedule:
       interval: weekly
     cooldown:

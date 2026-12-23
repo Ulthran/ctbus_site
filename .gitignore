@@ -39,3 +39,12 @@ override.tf.json
 */lambda/*.zip
 
 auth/terraform/build/
+
+# wh40k: private data stays out of the repo (it lives in $WH40K_HOME, default ~/warhammer)
+__pycache__/
+.playwright-cli/
+wh40k/terraform/.build/
+wh40k/data/
+wh40k/**/store.json
+wh40k/**/*.db
+client_secret*.json
