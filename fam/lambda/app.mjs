@@ -80,12 +80,14 @@ const isText = (type) =>
   type.includes("javascript");
 
 // Hosted sites share one origin, so they may only talk to themselves: no fetch/XHR/WebSocket to elsewhere.
-// Scripts and styles may come from the usual CDNs, since AI-built pages often load React or Tailwind from one.
+// Scripts and styles may come from the usual CDNs, and eval is allowed, because AI-built pages often use
+// in-browser Vue templates, Babel or the Tailwind CDN. (Inline script is allowed too, so blocking eval would add
+// little.)
 const CDNS =
-  "https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com";
+  "https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com https://cdn.tailwindcss.com";
 export const SITE_CSP = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' ${CDNS}`,
+  `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${CDNS}`,
   `style-src 'self' 'unsafe-inline' ${CDNS} https://fonts.googleapis.com`,
   `font-src 'self' data: ${CDNS} https://fonts.gstatic.com`,
   "img-src 'self' data: blob: https:",
@@ -247,18 +249,36 @@ A fam site is a small single-page web app made of static files. Claude can write
 
 ## Rules for the files
 - Always include index.html. Everything else is optional (css, js, images).
-- Use RELATIVE paths for your own files ("app.js", "css/app.css", "./img/logo.png"), never "/app.js": the site lives under /<slug>/, not at the root.
+- Refer to your OWN files with RELATIVE paths ("app.js", "css/app.css", "./img/logo.png"), never "/app.js": the site lives under /<slug>/, not at the root. Use hash routing (#/page) rather than path routing, so reloads and relative paths keep working.
 - Keep it small: at most ${LIMITS.files} files and ${LIMITS.deployBytes / 1024 / 1024} MB per deploy. Send images as base64 (encoding: "base64").
-- Plain HTML, CSS and JavaScript work best. You may load libraries (React, Vue, Tailwind, Chart.js...) from cdn.jsdelivr.net, unpkg.com or cdnjs.cloudflare.com.
+- Plain HTML, CSS and JavaScript work best. You may load libraries (React, Vue, Tailwind, Chart.js, Babel...) from cdn.jsdelivr.net, unpkg.com, cdnjs.cloudflare.com or cdn.tailwindcss.com.
 - Pages may only talk to their own site. fetch() to other websites is blocked, so there are no third-party APIs. Images from any https site are fine.
-- Eval and new Function() are blocked. Inline <script> and <style> are fine.
 
 ## Saving data (no database)
-Each site has its own JSON store, shared by everyone who can open the site. Use it from the page:
-- Read:   const r = await fetch("../api/data/<slug>/<key>"); const value = r.ok ? await r.json() : null;
-- Write:  await fetch("../api/data/<slug>/<key>", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(value) });
-- Delete: fetch(..., { method: "DELETE" });  List keys: GET ../api/data/<slug>
-Replace <slug> with the site's slug. <key> is lowercase letters, digits, ".", "-" or "_" (max 64 chars). Each value is at most ${LIMITS.dataBytes / 1024} KB of JSON, and a site has at most ${LIMITS.keysPerSite} keys. Last write wins, so keep one value per thing (e.g. one key per list) and re-read before writing when several people edit at once.
+Each site has its own JSON store, shared by everyone who can open the site. Always use the ABSOLUTE path /api/data/<slug>/<key> (it works from any page of the site):
+- List keys: GET /api/data/<slug>
+- Read:   GET /api/data/<slug>/<key>   (404 means "not saved yet")
+- Write:  PUT /api/data/<slug>/<key> with header content-type: application/json and a JSON body
+- Delete: DELETE /api/data/<slug>/<key>
+Replace <slug> with the site's slug. <key> is lowercase letters, digits, ".", "-" or "_" (max 64 chars). Each value is at most ${LIMITS.dataBytes / 1024} KB of JSON, and a site has at most ${LIMITS.keysPerSite} keys.
+
+IMPORTANT, to avoid losing the family's data:
+- Treat ONLY a 404 as "empty". For any other failed response (500, 429, 401, a network error) throw or show an error, and never save over the data, because the next save would erase it.
+- A 401 means the sign-in expired: reload the page (location.reload()) so the user can sign in again.
+- Last write wins, so keep one value per thing (e.g. one key per list) and re-read just before writing when several people edit at once.
+
+A safe pattern:
+  async function load(key, fallback) {
+    const r = await fetch("/api/data/<slug>/" + key);
+    if (r.status === 404) return fallback;
+    if (r.status === 401) { location.reload(); throw new Error("signed out"); }
+    if (!r.ok) throw new Error("could not load " + key);
+    return r.json();
+  }
+  async function save(key, value) {
+    const r = await fetch("/api/data/<slug>/" + key, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(value) });
+    if (!r.ok) throw new Error("could not save " + key);
+  }
 
 ## Workflow
 1. Call list_sites to see what exists. To change an existing site, call get_site and read_file for the files first.
@@ -680,6 +700,18 @@ export function createApp({
   }
 
   async function authorize(event, method) {
+    // Hosted sites share this origin, so refuse anything that is not a real page navigation (a site's own
+    // fetch() could otherwise read the consent page and approve on the user's behalf).
+    const dest = event.headers?.["sec-fetch-dest"];
+    const site = event.headers?.["sec-fetch-site"];
+    if (
+      (dest && dest !== "document") ||
+      (method === "POST" && site && site !== "same-origin")
+    )
+      return html(
+        403,
+        page("Cannot continue", "<p>Start again from Claude.</p>")
+      );
     const user = currentUser(event);
     const query = Object.fromEntries(
       new URLSearchParams(event.rawQueryString || "")
@@ -724,7 +756,8 @@ export function createApp({
         )
         .join("");
       const host = new URL(q.redirect_uri).host;
-      return html(
+      // COOP: a hosted site that opens this page in a popup gets no handle on it.
+      const consent = html(
         200,
         page(
           "Connect Claude",
@@ -733,6 +766,8 @@ export function createApp({
 <button type="submit">Allow</button> <a href="${escapeHtml(origin)}/">Cancel</a></form>`
         )
       );
+      consent.headers["cross-origin-opener-policy"] = "same-origin";
+      return consent;
     }
 
     const c = verify(q.csrf, oauthKey, { now: now() });
@@ -973,10 +1008,13 @@ export function createApp({
 
     // Everything below needs the browser sign-in and a place on the family list.
     const user = currentUser(event);
-    if (!user)
+    if (!user) {
+      // Pages call the data API with fetch(): answer with a status they can act on, not a redirect to another site.
+      if (path.startsWith("/api/")) return json(401, { error: "signed out" });
       return signIn(
         path + (event.rawQueryString ? `?${event.rawQueryString}` : "")
       );
+    }
     if (!(await isAllowed(user)))
       return html(
         403,

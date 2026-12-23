@@ -15,16 +15,24 @@
     <div id="n">0</div>
     <button id="plus">+1</button>
     <script>
-      const API = "../api/data/counter/count";
+      const API = "/api/data/counter/count";
       const out = document.getElementById("n");
+      // Only a 404 means "no count yet"; anything else must not be treated as zero.
       async function get() {
         const r = await fetch(API);
-        return r.ok ? await r.json() : 0;
+        if (r.status === 404) return 0;
+        if (r.status === 401) {
+          location.reload();
+          throw new Error("signed out");
+        }
+        if (!r.ok) throw new Error("could not load the count");
+        return await r.json();
       }
       async function show() { out.textContent = await get(); }
       document.getElementById("plus").onclick = async () => {
         const next = (await get()) + 1;
-        await fetch(API, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(next) });
+        const w = await fetch(API, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(next) });
+        if (!w.ok) throw new Error("could not save the count");
         show();
       };
       show();

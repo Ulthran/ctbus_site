@@ -1,20 +1,28 @@
-// Notes are stored as one JSON list under the key "notes" (relative URL: the site lives under /<slug>/).
-const API = "../api/data/hello-notes/notes";
+// Notes are stored as one JSON list under the key "notes", via the site's data API (absolute path).
+const API = "/api/data/hello-notes/notes";
 const list = document.getElementById("list");
 let notes = [];
 
+// Only a 404 means "no notes yet". Any other failure must stop us, or the next save would erase the list.
 async function load() {
   const r = await fetch(API);
-  notes = r.ok ? await r.json() : [];
+  if (r.status === 401) {
+    location.reload();
+    throw new Error("signed out");
+  }
+  if (r.status === 404) notes = [];
+  else if (r.ok) notes = await r.json();
+  else throw new Error("could not load notes");
   render();
 }
 
 async function save() {
-  await fetch(API, {
+  const r = await fetch(API, {
     method: "PUT",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(notes),
   });
+  if (!r.ok) throw new Error("could not save notes");
 }
 
 function render() {

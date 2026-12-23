@@ -220,7 +220,7 @@ test("deploy a site over MCP, then open it in the browser", async () => {
   assert.match(index.body, /<h1>Hi/);
   assert.equal(index.headers["content-security-policy"], SITE_CSP);
   assert.match(SITE_CSP, /connect-src 'self'/);
-  assert.doesNotMatch(SITE_CSP, /unsafe-eval/);
+  assert.match(SITE_CSP, /cdn\.tailwindcss\.com/);
   const js = await env.call("GET", "/grocery/app.js", { cookie });
   assert.match(js.headers["content-type"], /javascript/);
   // single-page app route falls back to index.html; a missing asset does not
@@ -433,7 +433,9 @@ test("data API: per-site JSON, same-origin writes only", async () => {
     ).statusCode,
     400
   );
-  assert.equal((await env.call("GET", "/api/data/notes/list")).statusCode, 302); // not signed in
+  const signedOut = await env.call("GET", "/api/data/notes/list");
+  assert.equal(signedOut.statusCode, 401); // a JSON status the page can act on, not a redirect
+  assert.equal(JSON.parse(signedOut.body).error, "signed out");
   assert.equal(
     (
       await env.call("DELETE", "/api/data/notes/list", {
@@ -473,4 +475,49 @@ test("data API: per-site JSON, same-origin writes only", async () => {
     ).text.replace(/\s/g, ""),
     "[1]"
   );
+});
+
+test("a hosted page cannot read the consent page or approve on the user's behalf", async () => {
+  const env = setup();
+  const reg = JSON.parse(
+    (
+      await env.call("POST", "/oauth/register", {
+        body: { redirect_uris: ["https://claude.ai/api/mcp/auth_callback"] },
+      })
+    ).body
+  );
+  const query = `response_type=code&client_id=${encodeURIComponent(reg.client_id)}&redirect_uri=${encodeURIComponent("https://claude.ai/api/mcp/auth_callback")}&code_challenge=abc&code_challenge_method=S256`;
+  const cookie = env.gate("kid@example.com");
+  // a real navigation works and the page opts out of sharing a browsing context
+  const nav = await env.call("GET", "/oauth/authorize", {
+    cookie,
+    query,
+    headers: { "sec-fetch-dest": "document" },
+  });
+  assert.equal(nav.statusCode, 200);
+  assert.equal(nav.headers["cross-origin-opener-policy"], "same-origin");
+  // fetch()/XHR from a page (any other destination) is refused, and so is a cross-site form post
+  for (const dest of ["empty", "iframe"])
+    assert.equal(
+      (
+        await env.call("GET", "/oauth/authorize", {
+          cookie,
+          query,
+          headers: { "sec-fetch-dest": dest },
+        })
+      ).statusCode,
+      403,
+      dest
+    );
+  const post = await env.call("POST", "/oauth/authorize", {
+    cookie,
+    query,
+    headers: {
+      "sec-fetch-dest": "document",
+      "sec-fetch-site": "cross-site",
+      "content-type": "application/x-www-form-urlencoded",
+    },
+    body: query,
+  });
+  assert.equal(post.statusCode, 403);
 });

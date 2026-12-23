@@ -36,8 +36,11 @@ One Lambda (`lambda/app.mjs`, Node 22, no dependencies) serves everything:
 
 * Files only (HTML/CSS/JS/images), `index.html` required, relative paths, at most 100 files / 4 MB per deploy.
 * Data: `fetch("../api/data/<slug>/<key>")`, JSON values up to 256 KB, 200 keys per site. Last write wins.
-* A strict CSP on hosted pages: `connect-src 'self'` (no calls to other sites), no `eval`, scripts/styles only from
-  the page itself and jsDelivr / unpkg / cdnjs.
+* A CSP on hosted pages: `connect-src 'self'` (no fetch/XHR/WebSocket to other sites), scripts/styles only from the
+  page itself and jsDelivr / unpkg / cdnjs / the Tailwind CDN. Inline script and `eval` are allowed, so pages built
+  with React+Babel, in-browser Vue templates or Tailwind's CDN work (tested).
+* Data calls use the absolute path `/api/data/<slug>/<key>`; a signed-out call gets a JSON 401 (not a redirect), and
+  the guide tells Claude to treat only 404 as "empty", so a failed read can never overwrite the family's data.
 * Only a site's owner (its first deployer) can redeploy or delete it. Everyone can open every site and its data.
 
 MCP tools: `guide`, `list_sites`, `get_site`, `read_file`, `deploy_site`, `delete_site`, `list_data`, `read_data`,
@@ -45,14 +48,17 @@ MCP tools: `guide`, `list_sites`, `get_site`, `read_file`, `deploy_site`, `delet
 
 ## Security model, honestly
 
-* **All sites share one origin.** A site's JavaScript could read or write another site's data (or any family
-  member's, since requests carry the signed-in cookie). Everyone on the list is trusted, and the CSP stops a site
-  sending anything out, but this is not isolation between family members' apps. Do not put secrets in a site.
+* **All sites share one origin.** A site's JavaScript could read or write another site's data (requests carry the
+  signed-in cookie). Everyone on the list is trusted, and `connect-src 'self'` stops a site calling out with
+  fetch/XHR, but it can still leak through image URLs or by navigating the page, so this is neither isolation
+  between family members' apps nor a data-loss-proof sandbox. Do not put secrets in a site.
   Stronger isolation would need a hostname per site (`<slug>.fam.charliebushman.com`, which needs a second-level
   wildcard certificate) and per-site data tokens.
 * The cookie is `HttpOnly`, host-only, `SameSite=Lax`. The MCP endpoint never accepts the cookie, only bearer
-  tokens, so a hosted site cannot deploy anything. Data writes also require `content-type: application/json` and
-  reject `Sec-Fetch-Site: cross-site`.
+  tokens. A hosted page cannot mint one: `/oauth/authorize` refuses anything that is not a real page navigation
+  (`Sec-Fetch-Dest` other than `document`, or a cross-site form post), needs the user to click Allow on a consent page
+  carrying a CSRF value, and sends `Cross-Origin-Opener-Policy: same-origin` so a popup gives no handle on it. Data
+  writes require `content-type: application/json` and reject `Sec-Fetch-Site: cross-site`.
 * Refresh tokens are stateless and rotate on use but are not revocable one by one (revoking everything: rotate the
   app secret `/ctbus-auth/apps/fam/secret`, which also signs everyone out). Removing a person from the list is
   enough for normal offboarding.
@@ -74,7 +80,9 @@ node --test "fam/test/*.test.mjs"
    `aws dynamodb put-item --table-name ctbus-auth-access --item '{"email":{"S":"x@example.com"},"apps":{"SS":["fam"]}}'`
    (merge with their existing apps if any).
 3. `cd fam/terraform && terraform init && terraform apply`.
-4. Connect Claude: Settings → Connectors → Add custom connector → `https://fam.charliebushman.com/mcp`.
+4. Check the discovery header survived API Gateway: `curl -i -X POST https://fam.charliebushman.com/mcp` must answer
+   `401` with a header literally named `www-authenticate: Bearer resource_metadata="https://fam.charliebushman.com/.well-known/oauth-protected-resource"`.
+5. Connect Claude: Settings → Connectors → Add custom connector → `https://fam.charliebushman.com/mcp`.
 
 ## Not done yet / ideas
 
