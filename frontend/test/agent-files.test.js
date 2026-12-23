@@ -54,6 +54,8 @@ test("a page carries its own head tags and text, with no leftovers from the shel
   assert.doesNotMatch(html, /Generic/);
   assert.match(html, /application\/ld\+json/);
   assert.match(html, /<main data-prerendered><h1>/);
+  // hidden (not removed) when JavaScript runs, so it cannot flash before the app mounts
+  assert.match(html, /@media \(scripting: enabled\) \{ \[data-prerendered\]/);
 });
 
 test("unpublished posts and private pages are not emitted", () => {

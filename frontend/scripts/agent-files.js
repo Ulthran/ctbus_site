@@ -194,6 +194,11 @@ function headTags(e) {
       `<link rel="alternate" type="text/markdown" href="${ORIGIN}${e.path}.md" />`
     );
   }
+  // With JavaScript on, Vue replaces the prerendered text a moment later: keep it from flashing unstyled in
+  // the meantime. Clients without JavaScript (and the page source) still get it.
+  tags.push(
+    "<style>@media (scripting: enabled) { [data-prerendered] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }</style>"
+  );
   tags.push(`<script type="application/ld+json">${jsonLd(e)}</script>`);
   return tags.join("\n    ");
 }
