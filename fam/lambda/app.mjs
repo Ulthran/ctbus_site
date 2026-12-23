@@ -955,11 +955,12 @@ export function createApp({
         "Connect Claude Desktop",
         `<p>This lets Claude build and publish small websites for you here. You only do this once.</p>
 <div class="card"><h2>1. Add the connector</h2><ol>
-<li>Open Claude Desktop and go to <b>Settings</b>, then <b>Connectors</b>.</li>
-<li>Choose <b>Add custom connector</b>.</li>
+<li>Open Claude Desktop.</li>
+<li>Select <b>Plugins</b>, then open the <b>Add</b> dropdown and choose <b>Add custom connector</b>.</li>
 <li>Name: <code>Family sandbox</code></li>
 <li>Remote MCP server URL: <code>${url}</code></li>
-<li>Leave any advanced or OAuth fields empty, then click <b>Add</b>.</li></ol>
+<li>Leave the sign-in settings as they are: the sign-in method is <b>OAuth</b> (detected) and the client is <b>DCR</b> (dynamic client registration). There is no client ID, secret or extra header to fill in.</li>
+<li>Click <b>Add</b>.</li></ol>
 <p class="muted">If you do not see an add option, your plan may only let an owner or admin add connectors. Ask them to add it, or ask Charlie.</p></div>
 <div class="card"><h2>2. Sign in</h2><ol>
 <li>Click <b>Connect</b> next to Family sandbox. Your browser opens.</li>
