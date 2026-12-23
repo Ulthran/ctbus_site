@@ -5,7 +5,7 @@ Regenerates only data/games.json and data/games/<dir>.json from the local game-s
 uploads those two files to S3 and invalidates just those two CloudFront paths.
 (Full library/site rebuilds still go through publish.sh --mine.)
 """
-import json, subprocess, sys, tempfile
+import json, subprocess, sys, tempfile  # nosec B404 - runs this repo's own scripts and the aws/terraform CLIs
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent

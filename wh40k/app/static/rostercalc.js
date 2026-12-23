@@ -53,7 +53,6 @@
   function resolveList(list, builder) {
     if (list.frozen) return resolveFrozen(list);
     const byId = Object.fromEntries(builder.datasheets.map((d) => [d.id, d]));
-    const det = builder.detachments.find((d) => d.id === list.detachment_id);
     // Enhancements are looked up across the whole faction, so a list that carries one from another detachment still prices
     // correctly; it is flagged below as not legal in the chosen detachment.
     const enhById = {};
@@ -250,7 +249,7 @@
           .filter((a) => a.description || a.name)
           .map((a) =>
             ABILITY_KEYS.map((k) =>
-              k === "description" && /^(Core|Faction)$/.test(a.type)
+              k === "description" && /^(?:Core|Faction)$/.test(a.type)
                 ? ""
                 : String(a[k] == null ? "" : a[k])
             )
@@ -390,8 +389,7 @@
     for (const u of us) {
       const ds = byId[u.datasheet_id];
       if (u.attached_to) {
-        const host = byUid[u.attached_to],
-          hds = host && byId[host.datasheet_id];
+        const host = byUid[u.attached_to];
         if (!host) continue;
         if (host.attached_to)
           warns.push(

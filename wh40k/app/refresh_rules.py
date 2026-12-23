@@ -10,7 +10,7 @@ Steps: (1) fetch.py: CSV export, skipped if Last_update is unchanged; (2) build_
 (unchanged pages are reported 'same'); (4) kb_build.py: parse, sanity-check, diff against the previous build.
 If the sanity checks fail the old rules.jsonl is kept and this exits non-zero. Pages are fetched 15 s apart.
 """
-import subprocess, sys
+import subprocess, sys  # nosec B404 - runs this repo's own scripts and the aws/terraform CLIs
 from pathlib import Path
 import paths
 H = Path(__file__).resolve().parent

@@ -87,6 +87,7 @@
         )
         .map((r) => {
           if (q.full) return r;
+          // eslint-disable-next-line no-unused-vars -- dropping `html` on purpose
           const { html, ...o } = r;
           return o;
         });

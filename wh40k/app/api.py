@@ -207,7 +207,7 @@ app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 
 
 # ---------------------------------------------------------------- rosters
-import json, re
+import re
 
 ROSTERS = paths.ROSTERS
 

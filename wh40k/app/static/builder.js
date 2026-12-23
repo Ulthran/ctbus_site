@@ -1,3 +1,5 @@
+/* eslint-disable no-undef, no-unused-vars, no-empty, ember/no-jquery, ember/no-global-jquery --
+   plain browser script: it shares globals ($, esc, j, RC, factions) with index.html and is driven by inline onclick handlers */
 // Editable armies and rosters: the Armies page, the army (collection) page, the Rosters page, the roster builder, and per-game rosters.
 // Data lives in the /w store (DynamoDB behind a Lambda in production, a JSON file locally). Reference data
 // (datasheets, enhancements, points) comes from the static /api/builder/<faction> files.

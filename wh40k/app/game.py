@@ -29,7 +29,7 @@ Add -g <dir name> to pick a game (default: newest).
 Kills credit the player who destroyed the model; kill VP = 1 per 100 pts (pro-rated per model).
 Reanimated models come back but never remove kill points already scored.
 """
-import argparse, copy, datetime, difflib, json, pathlib, re, shlex, sqlite3, subprocess, sys
+import argparse, copy, datetime, difflib, json, pathlib, re, shlex, sqlite3, subprocess, sys  # nosec B404 - runs this repo's own scripts and the aws/terraform CLIs
 
 import paths
 ROOT = paths.GAMES
