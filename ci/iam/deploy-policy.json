@@ -147,8 +147,6 @@
       "Resource": [
         "arn:aws:lambda:us-east-1:832242454463:function:spotify-playlists",
         "arn:aws:lambda:us-east-1:832242454463:function:spotify-playlists:*",
-        "arn:aws:lambda:us-east-1:832242454463:function:maintenance",
-        "arn:aws:lambda:us-east-1:832242454463:function:maintenance:*",
         "arn:aws:lambda:us-east-1:832242454463:function:notion-automations",
         "arn:aws:lambda:us-east-1:832242454463:function:notion-automations:*"
       ]
@@ -169,7 +167,6 @@
       ],
       "Resource": [
         "arn:aws:iam::832242454463:role/spotify-playlists-role",
-        "arn:aws:iam::832242454463:role/maintenance-role",
         "arn:aws:iam::832242454463:role/notion-automations-role"
       ]
     },
@@ -182,7 +179,6 @@
       ],
       "Resource": [
         "arn:aws:iam::832242454463:role/spotify-playlists-role",
-        "arn:aws:iam::832242454463:role/maintenance-role",
         "arn:aws:iam::832242454463:role/notion-automations-role"
       ],
       "Condition": {
@@ -200,7 +196,6 @@
       ],
       "Resource": [
         "arn:aws:iam::832242454463:role/spotify-playlists-role",
-        "arn:aws:iam::832242454463:role/maintenance-role",
         "arn:aws:iam::832242454463:role/notion-automations-role"
       ],
       "Condition": {
@@ -218,7 +213,6 @@
       "Action": "iam:PassRole",
       "Resource": [
         "arn:aws:iam::832242454463:role/spotify-playlists-role",
-        "arn:aws:iam::832242454463:role/maintenance-role",
         "arn:aws:iam::832242454463:role/notion-automations-role"
       ],
       "Condition": {
@@ -271,7 +265,6 @@
       ],
       "Resource": [
         "arn:aws:logs:us-east-1:832242454463:log-group:/aws/lambda/spotify-playlists*",
-        "arn:aws:logs:us-east-1:832242454463:log-group:/aws/lambda/maintenance*",
         "arn:aws:logs:us-east-1:832242454463:log-group:/aws/lambda/notion-automations*"
       ]
     }
