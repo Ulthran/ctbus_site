@@ -172,6 +172,7 @@
   .v-row {
     --v-col-gap-x: 0px;
     --v-col-gap-y: 0px;
+
     margin: -12px;
   }
 
