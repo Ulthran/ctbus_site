@@ -30,6 +30,26 @@ test("browser access needs the family sign-in", async () => {
   assert.match(ok.body, new RegExp(`${ORIGIN}/mcp`));
 });
 
+test("the connect page needs sign-in, shows the connector address and is not a site name", async () => {
+  const env = setup();
+  const anon = await env.call("GET", "/connect");
+  assert.equal(anon.statusCode, 302);
+  const stranger = await env.call("GET", "/connect", {
+    cookie: env.gate("stranger@example.com"),
+  });
+  assert.equal(stranger.statusCode, 403);
+  const ok = await env.call("GET", "/connect", {
+    cookie: env.gate("mom@example.com"),
+  });
+  assert.equal(ok.statusCode, 200);
+  assert.match(ok.body, /Add custom connector/);
+  assert.match(ok.body, new RegExp(`${ORIGIN}/mcp`));
+  const home = await env.call("GET", "/", {
+    cookie: env.gate("mom@example.com"),
+  });
+  assert.match(home.body, /href="\/connect"/);
+});
+
 test("the sign-in hand-off sets a host-only gate cookie", async () => {
   const env = setup();
   const t = env.handoff("mom@example.com", "/grocery/");
