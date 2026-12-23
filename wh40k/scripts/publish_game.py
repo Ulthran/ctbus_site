@@ -21,7 +21,7 @@ json.loads(state.read_text())  # refuse to publish a malformed tracker
 payload = api.game(gdir)
 index = api.games()
 
-def tf(name): return subprocess.check_output(["terraform", "output", "-raw", name], cwd=HERE / "terraform", text=True).strip()
+def tf(name): return subprocess.check_output(["terraform", "output", "-raw", name], cwd=HERE.parent / "terraform", text=True).strip()
 bucket, dist = tf("bucket"), tf("distribution_id")
 
 files = {"data/games.json": index, f"data/games/{gdir}.json": payload}

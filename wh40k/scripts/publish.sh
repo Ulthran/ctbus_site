@@ -10,7 +10,7 @@ HOME_DIR="${WH40K_HOME:-$HOME/warhammer}"
 OUT="${WH40K_BUILD:-$HOME_DIR/publish-build}"
 case "$OUT" in "$HOME_DIR"/*) ;; *) echo "publish.sh: refusing to build into $OUT (outside $HOME_DIR)" >&2; exit 1 ;; esac
 python3 ../app/build_static.py "$OUT" "$@"
-BUCKET=$(cd terraform && terraform output -raw bucket)
-DIST=$(cd terraform && terraform output -raw distribution_id)
+BUCKET=$(cd ../terraform && terraform output -raw bucket)
+DIST=$(cd ../terraform && terraform output -raw distribution_id)
 aws s3 sync "$OUT" "s3://$BUCKET" --delete --only-show-errors
 aws cloudfront create-invalidation --distribution-id "$DIST" --paths '/*' --query 'Invalidation.Id' --output text
