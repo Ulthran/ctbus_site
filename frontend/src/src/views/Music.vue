@@ -2,7 +2,7 @@
 import { ref, onMounted } from "vue";
 import Hero from "../components/Hero.vue";
 
-const PLAYLISTS_URL = "SPOTIFY_PLAYLISTS_URL";
+const PLAYLISTS_URL = window.__SITE__?.playlistsUrl;
 
 const monthlies = ref([]);
 const loading = ref(true);

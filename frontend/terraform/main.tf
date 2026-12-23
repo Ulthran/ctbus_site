@@ -71,28 +71,25 @@ locals {
   bucket_name = "${var.bucket_name}-${local.env}"
   hostname    = local.env == "main" ? "charliebushman.com" : "${local.env}.charliebushman.com"
   env_aliases = local.env == "main" ? ["www.charliebushman.com"] : []
-  site_dir    = "${path.root}/../src"
-  site_files  = fileset(local.site_dir, "**")
-  placeholders = {
-    "SPOTIFY_PLAYLISTS_URL" = data.terraform_remote_state.spotify.outputs.spotify_playlists_url
-    "ASSETS_BASE_URL"       = "https://${data.terraform_remote_state.assets.outputs.domain_name}"
-    "ENV_NAME"              = local.env
-  }
-  processed_files = {
-    for f in local.site_files :
-    f => replace(
-      replace(
-        replace(
-          file("${local.site_dir}/${f}"),
-          "SPOTIFY_PLAYLISTS_URL",
-          local.placeholders["SPOTIFY_PLAYLISTS_URL"]
-        ),
-        "ASSETS_BASE_URL",
-        local.placeholders["ASSETS_BASE_URL"]
-      ),
-      "ENV_NAME",
-      local.placeholders["ENV_NAME"]
-    )
+  # `npm run build` (frontend/) writes the site here; CI builds before every plan and apply.
+  dist_dir = "${path.root}/../dist"
+  # config.js is generated below (it carries the environment name and the playlists URL), so the build's
+  # local-development default is skipped.
+  dist_files = setsubtract(fileset(local.dist_dir, "**"), ["config.js", "index.html"])
+  site_config = join("", [
+    "window.__SITE__ = ",
+    jsonencode({
+      env          = local.env
+      playlistsUrl = data.terraform_remote_state.spotify.outputs.spotify_playlists_url
+    }),
+    ";\n",
+  ])
+  # Fingerprinted build output never changes under its name; everything else must be revalidated.
+  cache_control = {
+    hashed  = "public, max-age=31536000, immutable"
+    shell   = "no-cache"
+    static  = "public, max-age=300"
+    nocache = "no-cache, no-store, must-revalidate"
   }
   mime_types = {
     html  = "text/html"
@@ -113,23 +110,72 @@ locals {
     webp  = "image/webp"
     jpg   = "image/jpeg"
     jpeg  = "image/jpeg"
+    woff  = "font/woff"
     woff2 = "font/woff2"
+    ttf   = "font/ttf"
+    map   = "application/json"
   }
   aliases = distinct(concat([local.hostname], var.additional_aliases, local.env_aliases))
 }
 
+# Fails the plan, before anything is uploaded or deleted, if the build is missing or stale in a way that
+# would break the site. An empty fileset would otherwise delete every object in the bucket.
+resource "terraform_data" "build_guard" {
+  lifecycle {
+    precondition {
+      condition     = fileexists("${local.dist_dir}/index.html")
+      error_message = "frontend/dist/index.html is missing: run `npm ci && npm run build` in frontend/ first."
+    }
+    precondition {
+      condition     = "https://${data.terraform_remote_state.assets.outputs.domain_name}" == var.assets_base_url
+      error_message = "The assets domain changed. Update ASSETS_BASE_URL in frontend/vite.config.mjs and var.assets_base_url together, then rebuild."
+    }
+  }
+}
+
 resource "aws_s3_object" "site" {
-  for_each = local.processed_files
+  for_each = local.dist_files
   bucket   = aws_s3_bucket.this.id
   key      = each.key
-  content  = each.value
+  source   = "${local.dist_dir}/${each.key}"
+  etag     = filemd5("${local.dist_dir}/${each.key}")
   content_type = lookup(
     local.mime_types,
     lower(element(reverse(split(".", each.key)), 0)),
-    "text/plain",
+    "application/octet-stream",
   )
-  cache_control = local.env == "main" ? null : "no-cache, no-store, must-revalidate"
-  etag          = md5(each.value)
+  cache_control = (
+    local.env != "main" ? local.cache_control.nocache :
+    startswith(each.key, "assets/") ? local.cache_control.hashed :
+    each.key == "index.html" ? local.cache_control.shell :
+    local.cache_control.static
+  )
+  depends_on = [terraform_data.build_guard]
+}
+
+moved {
+  from = aws_s3_object.site["index.html"]
+  to   = aws_s3_object.index
+}
+
+# Uploaded last, so the page never points at hashed files that are not in the bucket yet.
+resource "aws_s3_object" "index" {
+  bucket        = aws_s3_bucket.this.id
+  key           = "index.html"
+  source        = "${local.dist_dir}/index.html"
+  etag          = filemd5("${local.dist_dir}/index.html")
+  content_type  = "text/html"
+  cache_control = local.env == "main" ? local.cache_control.shell : local.cache_control.nocache
+  depends_on    = [terraform_data.build_guard, aws_s3_object.site, aws_s3_object.config]
+}
+
+resource "aws_s3_object" "config" {
+  bucket        = aws_s3_bucket.this.id
+  key           = "config.js"
+  content       = local.site_config
+  content_type  = "application/javascript"
+  cache_control = local.env == "main" ? local.cache_control.shell : local.cache_control.nocache
+  etag          = md5(local.site_config)
 }
 
 # Access to the bucket is through Origin Access Control (#272); the legacy Origin Access Identity is gone.

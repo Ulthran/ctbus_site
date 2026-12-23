@@ -51,8 +51,10 @@ jobs:
         # A 502 or empty list means the Spotify refresh token was revoked or expired:
         # re-run spotify/scripts/authorize.py (see spotify/README.md).
         run: |
-          url=$(curl -s --max-time 20 https://charliebushman.com/src/views/Music.vue \
-            | grep -oE 'https://[a-z0-9]+\.lambda-url\.[a-z0-9-]+\.on\.aws/?' | head -1)
+          # The URL is in /config.js; the pre-build site kept it in Music.vue, so fall back to that.
+          url_re='https://[a-z0-9]+\.lambda-url\.[a-z0-9-]+\.on\.aws/?'
+          url=$(curl -s --max-time 20 https://charliebushman.com/config.js | grep -oE "$url_re" | head -1)
+          [ -n "$url" ] || url=$(curl -s --max-time 20 https://charliebushman.com/src/views/Music.vue | grep -oE "$url_re" | head -1)
           [ -n "$url" ] || { echo "Could not find the playlists URL"; exit 1; }
           code=$(curl -s -o body.json -w '%{http_code}' --max-time 30 -H 'Origin: https://charliebushman.com' "$url")
           echo "playlists endpoint: $code"

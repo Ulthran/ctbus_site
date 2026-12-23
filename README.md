@@ -8,7 +8,7 @@ This is a personal website for Charlie Bushman: <https://charliebushman.com>. It
 
 | Service | Directory | What it is |
 | --- | --- | --- |
-| Frontend | `frontend/` | The Vue single-page site (S3 + CloudFront), compiled in the browser |
+| Frontend | `frontend/` | The Vue single-page site (S3 + CloudFront), built with Vite |
 | Assets | `assets/` | Static images, documents and certificates (S3 + CloudFront) |
 | Games | `games/` | A small React single-page app on its own subdomain |
 | Jupyter | `jupyter/` | A JupyterLite site (notebooks run in the browser) |
@@ -28,15 +28,15 @@ To deploy by hand (for example the `auth` service):
 - The frontend uses workspaces (`main` is production, `dev` is the preview): `terraform workspace select dev`
 - Review the plan before applying: `terraform plan`, then `terraform apply`
 
-NOTE: The frontend service requires deployed versions of the assets and spotify services (pulled from the remote Terraform state files).
+NOTE: The frontend service requires a built `frontend/dist` and deployed versions of the assets and spotify services (pulled from the remote Terraform state files).
 
 ## Local development
 
-Start the included Python development server (it fills in the same placeholders Terraform does):
+Start the Vite dev server:
 
-- `python3 dev_server.py` (options: `--port`, `--assets-base-url`, `--playlists-url`)
+- `cd frontend && npm ci && npm run dev` (set `SPOTIFY_PLAYLISTS_URL` to try the Music page)
 
-Then open the given address in your browser.
+Then open the given address in your browser. `npm run build` writes the deployable site to `frontend/dist`; Terraform uploads that directory, so build before `terraform plan` or `apply` in `frontend/terraform`.
 
 ### Games SPA local development
 
