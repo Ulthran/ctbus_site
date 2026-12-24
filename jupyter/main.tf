@@ -120,6 +120,21 @@ resource "aws_s3_bucket_policy" "allow_cloudfront" {
 module "security_headers" {
   source = "../modules/security-headers"
   name   = "${var.bucket_name}-security-headers"
+
+  # Measured against the live site: JupyterLite and its Pyodide kernel load everything from their own origin
+  # (plus jsDelivr and PyPI for Python packages). They need eval and inline script/style, and wasm for Pyodide.
+  content_security_policy = join("; ", [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https:",
+    "font-src 'self' data:",
+    "connect-src 'self' https://cdn.jsdelivr.net https://pypi.org https://files.pythonhosted.org",
+    "worker-src 'self' blob:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "frame-ancestors 'none'",
+  ])
 }
 
 moved {
