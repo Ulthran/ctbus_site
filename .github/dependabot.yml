@@ -30,6 +30,7 @@ updates:
 
   - package-ecosystem: pip
     directories:
+      - /notion/lambda
       - /jupyter
       - /wh40k/app
     schedule:
@@ -48,6 +49,7 @@ updates:
       - /frontend/terraform
       - /games
       - /jupyter
+      - /notion/terraform
       - /spotify/terraform
       - /wh40k/terraform
     schedule:

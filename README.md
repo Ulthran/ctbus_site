@@ -14,6 +14,7 @@ This is a personal website for Charlie Bushman: <https://charliebushman.com>. It
 | Jupyter | `jupyter/` | A JupyterLite site (notebooks run in the browser) |
 | Auth | `auth/` | Google sign-in and per-app access for private sites; applied by hand, see `auth/README.md` |
 | Spotify | `spotify/` | Lambda that serves the monthly playlists shown on `/music` |
+| Notion | `notion/` | Lambda that automates a Notion task list |
 | Shared Terraform | `modules/` | Modules used by several services (CloudFront security headers) |
 | CI roles | `ci/iam/` | The policies behind the GitHub Actions deploy role (applied by hand) |
 
