@@ -13,9 +13,10 @@ IGNORE='linkedin\.com|marbleheadschools\.org|hpe\.com|chess\.com|projecteuler\.n
 KNOWN_BROKEN='jupyter\.charliebushman\.com|Ulthran/minecraft_for_all|umdphysics\.umd\.edu/people'
 IGNORE="$IGNORE|$KNOWN_BROKEN"
 
+# A template literal such as `https://host${path}` is cut at the `{`, so the trailing `$` is stripped too.
 urls=$(grep -rhoE "https?://[A-Za-z0-9._~:/?#@!$&'()*+,;=%-]+" frontend/src games/src \
   --include='*.vue' --include='*.js' --include='*.html' 2>/dev/null \
-  | sed -E "s/[.,;:)'\"]+$//" | grep -Ev "$IGNORE" | sort -u)
+  | sed -E "s/[.,;:)'\"$]+$//" | grep -Ev "$IGNORE" | sort -u)
 
 fail=0
 for u in $urls; do
