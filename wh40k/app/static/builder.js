@@ -744,7 +744,7 @@ async function roster(id) {
   </details>
   <div class=kpis>${kpi("Points", r.points + (p.points_limit ? " / " + p.points_limit : ""))}${kpi("Units", r.units_count)}${kpi("Models", r.models)}${kpi("Total wounds", r.wounds)}${kpi("Avg W/model", avgW)}${kpi("Max T", maxT)}${r.approx_points ? kpi("≈ Pts approx", r.approx_points) : ""}</div>
   <p><a href="#/stratagems/${lid}">Stratagems for this list →</a></p>
-  <h2>Units <a href="javascript:expandAll()" style="font-size:12px;font-weight:normal">expand / collapse all</a></h2><table><tr><th>Unit<th>Models<th>M<th>T<th>Sv<th>Inv<th>W<th>OC<th>Pts</tr>
+  <h2>Units <a href="javascript:expandAll()" style="font-size:12px;font-weight:normal">expand / collapse all</a></h2><table><tr><th>Unit<th>Models<th>M<th>T<th>Sv<th>Inv<th>FNP<th>W<th>OC<th>Pts</tr>
   ${
     r.units
       .map(
@@ -752,15 +752,15 @@ async function roster(id) {
           u,
           i
         ) => `<tr class=link onclick="toggleRow(${i})"><td><span class=chev id=ch${i}>▸</span>${u.attached_to && uidName[u.attached_to] ? `<span class=dim>↳ ${u.joins ? "joins" : "leads"} ${esc(uidName[u.attached_to])} · </span>` : ""}<span class=uname>${esc(u.label || u.name)}</span>${u.label ? ` <span class=dim>${esc(u.name)}</span>` : ""}${u.enhancement ? ` <span class=kw>${esc(u.enhancement)} +${u.enhancement_points}</span>` : ""}${u.note ? `<div class=dim>${esc(u.note)}</div>` : ""}
-   <td>${u.models}<td>${esc(u.profile.M)}<td>${esc(u.profile.T)}<td>${esc(u.profile.Sv)}<td>${invCell(u.profile, u.abilities)}<td>${esc(u.profile.W)}<td>${esc(u.profile.OC)}<td>${ptsCell(u)}
-   <tr class=det id=d${i} style="display:none"><td colspan=9>${unitDetail(u, lid)}`
+   <td>${u.models}<td>${esc(u.profile.M)}<td>${esc(u.profile.T)}<td>${esc(u.profile.Sv)}<td>${invCell(u.profile, u.abilities)}<td>${fnpCell(u.abilities)}<td>${esc(u.profile.W)}<td>${esc(u.profile.OC)}<td>${ptsCell(u)}
+   <tr class=det id=d${i} style="display:none"><td colspan=10>${unitDetail(u, lid)}`
       )
       .join("") ||
-    '<tr><td colspan=9 class=dim>No units yet. <a href="#/roster/' +
+    '<tr><td colspan=10 class=dim>No units yet. <a href="#/roster/' +
       lid +
       '/edit">Add some</a>.'
   }
-   <tr><th colspan=8>Total<th>${r.points}</tr></table>
+   <tr><th colspan=9>Total<th>${r.points}</tr></table>
   <p class=dim>≈ = size isn't a legal squad size, so points are pro-rated. ${r.locked ? "Points and stats are as they were when this list was locked. Army and detachment rules above are the current ones." : "Points follow the Munitorum Field Manual as of the data date above (Wahapedia 11th-edition export)."}</p>`;
 }
 

@@ -63,7 +63,7 @@ async function datasheet(id){
   const wtab=t=>{const w=d.weapons.filter(x=>x.type==t);return w.length?`<table><tr><th>${t} weapons<th>Range<th>A<th>${t=='Ranged'?'BS':'WS'}<th>S<th>AP<th>D<th>Abilities</tr>`+
     w.map(x=>`<tr><td>${esc(x.name)}<td>${esc(x.range)}<td>${x.dice?esc(x.dice)+'/':''}${esc(x.A)}<td>${esc(x.BS_WS)}+<td>${esc(x.S)}<td>${esc(x.AP)}<td>${esc(x.D)}<td class=dim>${wkw(x.description)}`).join('')+'</table>':''};
   $('#main').innerHTML=`<h1>${esc(d.name)}</h1><div class=dim>${esc(d.faction)} · ${esc(d.role)}${d.virtual=='true'?' · virtual':''} · <a href="${d.link}" target=_blank>wahapedia</a></div>
-  ${M.map(m=>`<div class=stats><div class=stat><span>${esc(m.name)}</span></div>${[['M',m.M],['T',m.T],['Sv',m.Sv],['W',m.W],['Ld',m.Ld],['OC',m.OC]].filter(x=>x[1]).map(([k,v])=>`<div class=stat><span>${k}</span><b>${esc(v)}</b></div>`).join('')}<div class=stat><span>Inv</span><b>${invCell(m,d.abilities.filter(a=>!a.model||a.model==m.name))}</b></div></div>`).join('')}
+  ${M.map(m=>`<div class=stats><div class=stat><span>${esc(m.name)}</span></div>${[['M',m.M],['T',m.T],['Sv',m.Sv],['W',m.W],['Ld',m.Ld],['OC',m.OC]].filter(x=>x[1]).map(([k,v])=>`<div class=stat><span>${k}</span><b>${esc(v)}</b></div>`).join('')}<div class=stat><span>Inv</span><b>${invCell(m,d.abilities.filter(a=>!a.model||a.model==m.name))}</b></div><div class=stat><span>FNP</span><b>${fnpCell(d.abilities.filter(a=>!a.model||a.model==m.name))}</b></div></div>`).join('')}
   ${wtab('Ranged')}${wtab('Melee')}
   <h2>Abilities</h2>${d.abilities.map(a=>`<p><b>${esc(a.name)}${a.parameter?' '+esc(a.parameter):''}</b> <span class=dim>(${esc(a.type)})</span><br>${a.description||''}</p>`).join('')||'—'}
   <h2>Composition & points</h2>${d.composition.map(c=>`<div>${esc(c.description)}</div>`).join('')}<table>${d.points.map(p=>`<tr><td>${esc(p.label)}<td>${p.cost} pts${p.later.length?` <span class=dim>· ${p.later.map(l=>`copy ${l[0]}+: ${l[1]}`).join(', ')}</span>`:''}`).join('')}${(d.upgrades||[]).map(u=>`<tr><td class=dim>${esc(u.label)}<td class=dim>+${u.cost} pts`).join('')}</table>
@@ -85,6 +85,17 @@ function invInfo(p,abs){
   return {v:v||'—', tip:tips.join(' | '), mark:tips.length?'*':''};
 }
 const invCell=(p,abs)=>{const i=invInfo(p,abs);return `<span ${i.tip?`class=tip data-tt="Invulnerable save" data-tip="${esc(i.tip).replace(/"/g,'&quot;')}"`:''}>${i.v}${i.mark}</span>`};
+// Feel No Pain: the datasheet's own ability (name + parameter), plus any ability that grants it conditionally (e.g. only against mortal wounds)
+function fnpInfo(abs){
+  let v='', tips=[];
+  for(const a of abs||[]){
+    if(/^feel no pain/i.test(a.name||'')){ if(a.parameter&&!v) v=String(a.parameter).replace(/\+?$/,'+'); continue; }
+    if(a.type=='Core') continue;
+    const tx=String(a.description||'').replace(/<[^>]+>/g,''), m=/feel no pain\s*(\d)\+/i.exec(tx);
+    if(m){ tips.push(a.name+': '+tx.trim()); } }
+  return {v:v||'—', tip:tips.join(' | '), mark:tips.length?'*':''};
+}
+const fnpCell=(abs)=>{const i=fnpInfo(abs);return `<span ${i.tip?`class=tip data-tt="Feel No Pain" data-tip="${esc(i.tip).replace(/"/g,'&quot;')}"`:''}>${i.v}${i.mark}</span>`};
 async function detachment(id){
   const d=await j('/api/detachments/'+id);
   $('#main').innerHTML=`<h1>${esc(d.name)}</h1><div class=dim>${esc(factions[d.faction_id]||'')}</div><div>${d.legend||''}</div>
