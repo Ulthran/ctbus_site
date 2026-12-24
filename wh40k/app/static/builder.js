@@ -752,7 +752,7 @@ async function roster(id) {
           u,
           i
         ) => `<tr class=link onclick="toggleRow(${i})"><td><span class=chev id=ch${i}>▸</span>${u.attached_to && uidName[u.attached_to] ? `<span class=dim>↳ ${u.joins ? "joins" : "leads"} ${esc(uidName[u.attached_to])} · </span>` : ""}<span class=uname>${esc(u.label || u.name)}</span>${u.label ? ` <span class=dim>${esc(u.name)}</span>` : ""}${u.enhancement ? ` <span class=kw>${esc(u.enhancement)} +${u.enhancement_points}</span>` : ""}${u.note ? `<div class=dim>${esc(u.note)}</div>` : ""}
-   <td>${u.models}<td>${esc(u.profile.M)}<td>${esc(u.profile.T)}<td>${esc(u.profile.Sv)}<td>${invCell(u.profile, u.abilities)}<td>${fnpCell(u.abilities)}<td>${esc(u.profile.W)}<td>${esc(u.profile.OC)}<td>${ptsCell(u)}
+   <td>${u.models}<td>${esc(u.profile.M)}<td>${esc(u.profile.T)}<td>${esc(u.profile.Sv)}<td>${invCell(u.profile, u.abilities)}<td>${fnpCell(u.abilities, grantedFnp(r.units, u))}<td>${esc(u.profile.W)}<td>${esc(u.profile.OC)}<td>${ptsCell(u)}
    <tr class=det id=d${i} style="display:none"><td colspan=10>${unitDetail(u, lid)}`
       )
       .join("") ||

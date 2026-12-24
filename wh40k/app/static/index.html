@@ -85,17 +85,28 @@ function invInfo(p,abs){
   return {v:v||'—', tip:tips.join(' | '), mark:tips.length?'*':''};
 }
 const invCell=(p,abs)=>{const i=invInfo(p,abs);return `<span ${i.tip?`class=tip data-tt="Invulnerable save" data-tip="${esc(i.tip).replace(/"/g,'&quot;')}"`:''}>${i.v}${i.mark}</span>`};
-// Feel No Pain: the datasheet's own ability (name + parameter), plus any ability that grants it conditionally (e.g. only against mortal wounds)
-function fnpInfo(abs){
-  let v='', tips=[];
+// Feel No Pain: the datasheet's own ability (name + parameter), plus any ability that grants it conditionally (e.g. only against mortal wounds).
+// `granted` = FNP handed to this unit by attached leaders/units (see grantedFnp in builder.js): shown with a dagger.
+function fnpInfo(abs,granted){
+  let v='', tips=[], own=false, gr=false;
+  const better=(x)=>!v||(+x[0])<(+v[0]);
   for(const a of abs||[]){
-    if(/^feel no pain/i.test(a.name||'')){ if(a.parameter&&!v) v=String(a.parameter).replace(/\+?$/,'+'); continue; }
+    if(/^feel no pain/i.test(a.name||'')){ if(a.parameter){ const x=String(a.parameter).replace(/\+?$/,'+'); if(better(x)) v=x; } continue; }
     if(a.type=='Core') continue;
     const tx=String(a.description||'').replace(/<[^>]+>/g,''), m=/feel no pain\s*(\d)\+/i.exec(tx);
-    if(m){ tips.push(a.name+': '+tx.trim()); } }
-  return {v:v||'—', tip:tips.join(' | '), mark:tips.length?'*':''};
+    if(m){ own=true; tips.push(a.name+': '+tx.trim()); } }
+  for(const g of granted||[]){ gr=true;
+    if(g.all&&better(g.v)) v=g.v;
+    tips.push('† '+g.from+' ('+g.ability+'): '+g.text); }
+  return {v:v||'—', tip:tips.join(' | '), mark:(own?'*':'')+(gr?'†':'')};
 }
-const fnpCell=(abs)=>{const i=fnpInfo(abs);return `<span ${i.tip?`class=tip data-tt="Feel No Pain" data-tip="${esc(i.tip).replace(/"/g,'&quot;')}"`:''}>${i.v}${i.mark}</span>`};
+const fnpCell=(abs,granted)=>{const i=fnpInfo(abs,granted);return `<span ${i.tip?`class=tip data-tt="Feel No Pain" data-tip="${esc(i.tip).replace(/"/g,'&quot;')}"`:''}>${i.v}${i.mark}</span>`};
+// FNP that attached units (leaders, joined units) give the unit they are attached to
+function grantedFnp(units,u){
+  return (units||[]).filter(x=>x.attached_to===u.uid).flatMap(x=>(x.abilities||[]).filter(a=>a.type!='Core').map(a=>{
+    const tx=String(a.description||'').replace(/<[^>]+>/g,''), m=/feel no pain\s*(\d)\+/i.exec(tx);
+    return m?{v:m[1]+'+',from:x.label||x.name,ability:a.name,text:tx.trim(),all:/models in that unit have/i.test(tx)}:null}).filter(Boolean));
+}
 async function detachment(id){
   const d=await j('/api/detachments/'+id);
   $('#main').innerHTML=`<h1>${esc(d.name)}</h1><div class=dim>${esc(factions[d.faction_id]||'')}</div><div>${d.legend||''}</div>
