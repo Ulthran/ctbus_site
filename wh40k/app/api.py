@@ -446,7 +446,7 @@ def games():
     out = []
     for p in _game_dirs():
         g = _score(json.loads((p / "game-state.json").read_text()))
-        out.append({"dir": p.name, "date": g["meta"].get("date"), "scenario": g["meta"].get("scenario"), "result": g["meta"].get("result"),
+        out.append({"dir": p.name, "date": g["meta"].get("date"), "scenario": g["meta"].get("scenario"), "site_game": g["meta"].get("site_game"), "result": g["meta"].get("result"),
                     "round": g["state"].get("round"), "status": g["state"].get("round_status"),
                     "vp": g["state"].get("vp"), "cp": g["state"].get("cp")})
     return out

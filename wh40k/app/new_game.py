@@ -53,7 +53,7 @@ def store_roster(list_id):
     if not rec: raise SystemExit(f"no such list: {list_id}")
     b = rec["body"]
     return {"id": list_id, "name": b["name"], "player": b["player"], "faction_id": b["faction_id"], "detachment": b["detachment"],
-            "detachment_id": b["detachment_id"], "detachment_note": b["detachment_note"], "source": f"website list {list_id} v{rec['version']}",
+            "detachment_id": b["detachment_id"], "detachment_note": b["detachment_note"], "site_game": b.get("game", ""), "source": f"website list {list_id} v{rec['version']}",
             "units": [{"datasheet": u["name"], "models": u["models"], **({"enhancement": u["enhancement"]} if u["enhancement"] else {}),
                        **({"note": note(u, b["units"])} if note(u, b["units"]) else {})} for u in b["units"]]}
 
@@ -76,7 +76,8 @@ def main():
         kill[player] = {u["name"]: {"models": u["models"], "pts": u["points"], "pts_per_model": round(u["points"] / u["models"], 2)} for u in rf["units"]}
         alive[player] = {u["name"]: u["models"] for u in rf["units"]}
     players = list(armies)
-    gs = {"meta": {"date": date, "scenario": scenario, "ruleset": RULESET, "result": "NOT STARTED", "armies": armies,
+    site_games = {rosters[p.split("=")[1]].get("site_game") for p in pairs if p.split("=")[1].startswith("@")} - {"", None}
+    gs = {"meta": {"date": date, **({"site_game": site_games.pop()} if len(site_games) == 1 else {}), "scenario": scenario, "ruleset": RULESET, "result": "NOT STARTED", "armies": armies,
                    "rules": {"starting_cp": 5, "cp_per_quarter_controlled": 1, "cp_per_quarter_unanimous": 2, "vp_per_objective_controlled": 1,
                              "kill_vp_pts_threshold": 100,
                              "kill_pts_method": "roster_pts_per_unit / roster_model_count * models_killed — cumulative across whole game; +1 VP each time bank crosses a new 100 threshold. Reanimated models that die again do NOT count toward kill pts."},
