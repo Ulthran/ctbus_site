@@ -42,6 +42,17 @@ class StoreTest(unittest.TestCase):
         self.assertEqual(self.H("DELETE", "/w/collection/x", {"version": 2})[0], 200)
         self.assertEqual(self.H("GET", "/w/collection/x")[0], 404)
 
+    def test_unit_options_are_kept_and_cleaned(self):
+        b = list_body()
+        b["units"][0]["options"] = [{"text": "1 model gets a pistol", "n": 2}, {"text": "unused", "n": 0}, {"text": "", "n": 1}]
+        self.assertEqual(self.H("PUT", "/w/list/o", {"version": 0, "body": b})[0], 200)
+        opts = self.H("GET", "/w/list/o")[1]["body"]["units"][0]["options"]
+        self.assertEqual([(o["n"], o["text"]) for o in opts], [(2, "1 model gets a pistol")])
+        b["units"][0]["options"] = "nope"
+        self.assertEqual(self.H("PUT", "/w/list/o", {"version": 1, "body": b})[0], 400)
+        del b["units"][0]["options"]    # older clients send none
+        self.assertEqual(self.H("PUT", "/w/list/o", {"version": 1, "body": b})[0], 200)
+
     def test_bad_input_is_rejected(self):
         self.assertEqual(self.H("PUT", "/w/collection/Bad!", {"version": 0, "body": COLLECTION})[0], 400)
         self.assertEqual(self.H("PUT", "/w/list/x", {"version": 0, "body": {"units": [{"uid": "a", "models": 0}]}})[0], 400)

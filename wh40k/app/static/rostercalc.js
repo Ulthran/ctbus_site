@@ -79,6 +79,7 @@
         return {
           uid: u.uid,
           label: u.label || "",
+          options: (u.options || []).filter((o) => o.n > 0),
           attached_to: u.attached_to || "",
           joins: !!(ds.joins && ds.joins.length),
           datasheet_id: ds.id,
@@ -156,6 +157,7 @@
         return {
           uid: u.uid,
           label: u.label || "",
+          options: (u.options || []).filter((o) => o.n > 0),
           attached_to: u.attached_to || "",
           joins: false,
           datasheet_id: u.datasheet_id,
@@ -365,6 +367,38 @@
       );
     return [];
   }
+  // Wargear options come from the datasheet as free text. Work out the most models that can take one:
+  // "For every 5 models ..." -> floor(models/5); "Any number of models ..." -> all; "1 model" / "The X Champion's ..." -> 1.
+  const optionMax = (text, models) => {
+    const t = String(text || "").replace(/<[^>]+>/g, "");
+    const ev = /for every (\d+) models/i.exec(t);
+    if (ev) return Math.floor(models / +ev[1]);
+    if (/any number of/i.test(t)) return models;
+    const up = /^\s*up to (\d+)/i.exec(t);
+    if (up) return Math.min(+up[1], models);
+    if (/^\s*(?:1|one) /i.test(t) || /^\s*the .{0,40}['’]s /i.test(t) || /^\s*this model/i.test(t)) return Math.min(1, models);
+    return models;
+  };
+  // the datasheet's option lines without the duplicates Wahapedia repeats on some sheets
+  const optionList = (ds) => {
+    const seen = new Set();
+    return ((ds && ds.options) || [])
+      .map((o) =>
+        String(o.description || "")
+          .replace(/<li[^>]*>/gi, " ")
+          .replace(/<\/li>/gi, ";")
+          .replace(/<[^>]+>/g, "")
+          .replace(/\s+/g, " ")
+          .replace(/;\s*$/, "")
+          .trim()
+      )
+      .filter((t) => t && !seen.has(t) && seen.add(t));
+  };
+  // short form of a chosen option for the roster view: "2× plasma pistol"
+  const optionShort = (o) => {
+    const m = /^.*(?:replaced with|equipped with)\s+(.+?)\.?\s*$/i.exec(o.text);
+    return `${o.n}× ${m ? m[1].replace(/^\d+\s+/, "") : o.text}`;
+  };
   const unitLabel = (u) => (u.label ? `${u.label} (${u.name})` : u.name);
 
   // Attachment legality (Leader ability) plus naming and enhancement checks. Rules text is on the datasheets; this covers
@@ -501,6 +535,9 @@
     legalityWarnings,
     attachHosts,
     unitLabel,
+    optionMax,
+    optionShort,
+    optionList,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.RC = api;

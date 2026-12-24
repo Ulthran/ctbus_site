@@ -473,6 +473,7 @@ async function createList(cid, gameId) {
         ...u,
         uid: m[u.uid],
         attached_to: u.attached_to ? m[u.attached_to] || "" : "",
+        options: (u.options || []).map((o) => ({ ...o })),
       }));
     }
   }
@@ -751,7 +752,7 @@ async function roster(id) {
         (
           u,
           i
-        ) => `<tr class=link onclick="toggleRow(${i})"><td><span class=chev id=ch${i}>▸</span>${u.attached_to && uidName[u.attached_to] ? `<span class=dim>↳ ${u.joins ? "joins" : "leads"} ${esc(uidName[u.attached_to])} · </span>` : ""}<span class=uname>${esc(u.label || u.name)}</span>${u.label ? ` <span class=dim>${esc(u.name)}</span>` : ""}${u.enhancement ? ` <span class=kw>${esc(u.enhancement)} +${u.enhancement_points}</span>` : ""}${u.note ? `<div class=dim>${esc(u.note)}</div>` : ""}
+        ) => `<tr class=link onclick="toggleRow(${i})"><td><span class=chev id=ch${i}>▸</span>${u.attached_to && uidName[u.attached_to] ? `<span class=dim>↳ ${u.joins ? "joins" : "leads"} ${esc(uidName[u.attached_to])} · </span>` : ""}<span class=uname>${esc(u.label || u.name)}</span>${u.label ? ` <span class=dim>${esc(u.name)}</span>` : ""}${u.enhancement ? ` <span class=kw>${esc(u.enhancement)} +${u.enhancement_points}</span>` : ""}${u.note ? `<div class=dim>${esc(u.note)}</div>` : ""}${(u.options || []).length ? `<div class=dim>Wargear: ${u.options.map((o) => `<span title="${escA(o.text)}">${esc(RC.optionShort(o))}</span>`).join(", ")}</div>` : ""}
    <td>${u.models}<td>${esc(u.profile.M)}<td>${esc(u.profile.T)}<td>${esc(u.profile.Sv)}<td>${invCell(u.profile, u.abilities)}<td>${fnpCell(u.abilities, grantedFnp(r.units, u))}<td>${esc(u.profile.W)}<td>${esc(u.profile.OC)}<td>${ptsCell(u)}
    <tr class=det id=d${i} style="display:none"><td colspan=10>${unitDetail(u, lid)}`
       )
@@ -895,6 +896,7 @@ async function listEditor(id) {
           return `<tr style="${att ? "background:#1b1e24" : ""}"><td style="${att ? "padding-left:28px" : ""}">${att ? "<span class=dim>↳ </span>" : ""}<a href="#/datasheets/${escA(u.datasheet_id)}">${esc(u.name)}</a><div class=dim style="font-size:11px">${esc(sizes)}</div>
         ${dupU ? `<div style="font-size:12px">Name (identical units) <input value="${escA(u.label)}" placeholder="e.g. ${escA(u.name)} A" style="width:200px;margin:2px 0" onchange="edLabel(${i},this.value)"></div>` : ""}
         ${ds && ds.joins && ds.joins.length && !hosts.length && !att ? `<div class=dim style="font-size:12px">Can join a unit led by a ${esc(ds.joins.join(" "))} model: attach one to a unit first.</div>` : ""}
+        ${ds ? `<details class=fold style="margin:2px 0" ${E.openOpts.has(u.uid) ? "open" : ""} ontoggle="edOpts(${i},this)"><summary class=dim style="font-size:12px" id="opsum-${escA(u.uid)}">${optSummary(u)}</summary><div id="op-${escA(u.uid)}"></div></details>` : ""}
         ${hosts.length || att ? `<div style="font-size:12px">Attached to <select style="width:auto;margin:2px 0" onchange="edAttach(${i},this.value)"><option value="">— not attached —</option>${hosts.map((h) => `<option value="${escA(h.uid)}" ${h.uid === u.attached_to ? "selected" : ""}>${esc(RC.unitLabel(h))}</option>`).join("")}</select></div>` : ""}
       <td><input type=number min=1 max=500 value="${u.models}" style="width:80px" oninput="edModels(${i},this.value)">
       <td><select onchange="edEnh(${i},this.value)"><option value="">—</option>${opts.map((e) => `<option value="${escA(e.id)}" ${e.id === u.enhancement_id ? "selected" : ""}>${esc(e.name)} (${e.cost})</option>`).join("")}</select>
@@ -911,6 +913,7 @@ async function listEditor(id) {
     <p class=dim>Points are Wahapedia's; the Munitorum Field Manual is authoritative. ≈ = not a legal squad size, so points are pro-rated.</p>`;
     E.totals();
     edPick();
+    E.draft.units.forEach((u, i) => E.openOpts.has(u.uid) && optFill(i));
   };
   window.edSetDet = (v) => {
     const x = b.detachments.find((d) => d.id === v);
@@ -919,10 +922,64 @@ async function listEditor(id) {
     edPersist(E);
     E.render();
   };
+  // wargear options: free text from the datasheet; the roster records how many models take each one
+  E.openOpts = new Set();
+  E.optLists = {};
+  const optSummary = (u) =>
+    "Wargear options" +
+    ((u.options || []).length
+      ? " · " + u.options.map((o) => RC.optionShort(o)).join(", ")
+      : "");
+  const optFill = async (i) => {
+    const u = E.draft.units[i],
+      box = u && $("#op-" + u.uid);
+    if (!box) return;
+    if (!E.optLists[u.datasheet_id]) {
+      const d = await j("/api/datasheets/" + u.datasheet_id).catch(() => null);
+      E.optLists[u.datasheet_id] = RC.optionList(d);
+    }
+    const list = E.optLists[u.datasheet_id];
+    box.innerHTML = list.length
+      ? list
+          .map((t, k) => {
+            const mx = RC.optionMax(t, u.models),
+              cur = (u.options || []).find((o) => o.text === t);
+            return `<div style="font-size:12px;margin:3px 0"><input type=number min=0 max=${mx} value="${cur ? Math.min(cur.n, mx) : 0}" style="width:56px" oninput="edOpt(${i},${k},this.value)"> ${esc(t)} <span class=dim>(up to ${mx})</span></div>`;
+          })
+          .join("")
+      : "<span class=dim>This unit has no wargear options.</span>";
+  };
+  window.edOpts = (i, el) => {
+    const u = E.draft.units[i];
+    if (!u) return;
+    if (el.open) {
+      E.openOpts.add(u.uid);
+      optFill(i);
+    } else E.openOpts.delete(u.uid);
+  };
+  window.edOpt = (i, k, v) => {
+    const u = E.draft.units[i],
+      t = (E.optLists[u.datasheet_id] || [])[k];
+    if (!t) return;
+    const n = Math.max(0, Math.min(RC.optionMax(t, u.models), +v || 0));
+    u.options = (u.options || []).filter((o) => o.text !== t);
+    if (n > 0) u.options.push({ text: t, n });
+    edPersist(E);
+    edUpdateBar("list");
+    const sum = $("#opsum-" + u.uid);
+    if (sum) sum.textContent = optSummary(u);
+  };
   window.edModels = (i, v) => {
     E.draft.units[i].models = Math.max(1, Math.min(500, +v || 1));
     edPersist(E);
     E.totals();
+    // a smaller squad can take fewer options
+    const u = E.draft.units[i];
+    (u.options || []).forEach((o) => (o.n = Math.min(o.n, RC.optionMax(o.text, u.models))));
+    u.options = (u.options || []).filter((o) => o.n > 0);
+    if (E.openOpts.has(u.uid)) optFill(i);
+    const sum = $("#opsum-" + u.uid);
+    if (sum) sum.textContent = optSummary(u);
     edUpdateBar("list");
   };
   window.edEnh = (i, v) => {
@@ -979,6 +1036,7 @@ async function listEditor(id) {
       enhancement: "",
       attached_to: "",
       label: "",
+      options: (E.draft.units[i].options || []).map((o) => ({ ...o })),
     });
     autoLabel(E.draft.units[i].datasheet_id);
     edPersist(E);
