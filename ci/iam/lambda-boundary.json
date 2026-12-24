@@ -12,12 +12,6 @@
       "Resource": "*"
     },
     {
-      "Sid": "Alerts",
-      "Effect": "Allow",
-      "Action": "sns:Publish",
-      "Resource": "arn:aws:sns:us-east-1:832242454463:notion-task-alerts"
-    },
-    {
       "Sid": "EnvVarDecrypt",
       "Effect": "Allow",
       "Action": "kms:Decrypt",
