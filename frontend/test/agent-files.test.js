@@ -75,3 +75,23 @@ test("llms.txt lists the pages and the optional olde English request", () => {
   assert.match(txt, /\/blog\/[a-z0-9-]+\.md/);
   assert.match(txt, /olde English/);
 });
+
+test("pages built from script data still get their text in the prerendered copy", () => {
+  const { dist } = build();
+  const about = fs.readFileSync(path.join(dist, "about", "index.html"), "utf8");
+  assert.match(about, /WHOOP/);
+  assert.match(about, /reliable, high performance software/);
+  assert.doesNotMatch(about, /^\s*reliable ,/m);
+  assert.match(about, /Mar 2026: Software Engineer, HAX Team at WHOOP/);
+  assert.doesNotMatch(about, /&amp;#39;|&#39;/);
+  const certs = fs.readFileSync(
+    path.join(dist, "certifications", "index.html"),
+    "utf8"
+  );
+  assert.match(certs, /AWS Certified DevOps Engineer - Professional/);
+  const past = fs.readFileSync(
+    path.join(dist, "past-work", "index.html"),
+    "utf8"
+  );
+  assert.match(past, /Owl Labs Software Internship/);
+});

@@ -42,6 +42,15 @@ function textOf(file) {
   const body = src
     .slice(start + "<template>".length, end)
     .replace(/<!--[\s\S]*?-->/g, " ")
+    // A Hero keeps its heading in attributes (which may hold <b> tags), so lift them out before stripping tags.
+    .replace(/<Hero\b([\s\S]*?)\/>/g, (_m, attrs) => {
+      const pick = (name) =>
+        new RegExp(`(?:^|\\s):?${name}="([^"]*)"`).exec(attrs)?.[1];
+      return `\n${[pick("title"), pick("subtitle")]
+        .filter(Boolean)
+        .map((t) => t.replace(/<[^>]*>/g, ""))
+        .join("\n")}\n`;
+    })
     .replace(/\{\{[\s\S]*?\}\}/g, " ")
     .replace(
       /<\/(?:p|h[1-6]|li|div|v-card-title|v-card-text|Paragraph|SectionTitle|BlogHero|tr)>/g,
@@ -58,6 +67,41 @@ function textOf(file) {
     .map((line) => line.replace(/\s+/g, " ").trim())
     .filter((line) => line.length > 2)
     .join("\n");
+}
+
+// Some pages keep their copy in data arrays in the script block (About, Certifications, Past Work). Collect
+// the readable string fields in source order: a date plus title become one line, the rest one line each.
+const DATA_KEYS = new Set(["time", "title", "content", "body", "alt", "did"]);
+
+function dataText(file) {
+  if (!fs.existsSync(file)) return "";
+  const src = fs.readFileSync(file, "utf8");
+  const start = src.indexOf("<script");
+  const end = src.lastIndexOf("</script>");
+  if (start === -1 || end === -1) return "";
+  const lines = [];
+  let time = "";
+  const field = /^\s*(\w+)\s*:\s*("(?:[^"\\]|\\.)*")\s*,?\s*$/gm;
+  for (const m of src.slice(start, end).matchAll(field)) {
+    if (!DATA_KEYS.has(m[1])) continue;
+    let value;
+    try {
+      value = JSON.parse(m[2]);
+    } catch {
+      continue;
+    }
+    value = value
+      .replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, (e) => ENTITIES[e])
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!value) continue;
+    if (m[1] === "time") time = value;
+    else if (m[1] === "title") {
+      lines.push(time ? `${time}: ${value}` : value);
+      time = "";
+    } else lines.push(value);
+  }
+  return lines.join("\n");
 }
 
 function isoDate(mdy) {
@@ -78,7 +122,14 @@ function entries(assetsBase) {
       title: meta.title,
       description: meta.description,
       text: meta.view
-        ? textOf(path.join(SRC, "views", `${meta.view}.vue`))
+        ? [
+            textOf(path.join(SRC, "views", `${meta.view}.vue`)),
+            meta.data
+              ? dataText(path.join(SRC, "views", `${meta.view}.vue`))
+              : "",
+          ]
+            .filter(Boolean)
+            .join("\n")
         : "",
       image: `${assetsBase}/favicon.ico`,
     });
@@ -301,5 +352,6 @@ module.exports = {
   llmsTxt,
   emit,
   textOf,
+  dataText,
   loadData,
 };

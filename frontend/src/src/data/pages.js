@@ -1,7 +1,7 @@
 // Metadata for the site's fixed pages. main.js uses it for the browser tab and share tags, and the build
 // (scripts/agent-files.js) uses it for the prerendered pages, llms.txt and the sitemap.
-// `view` names a file in views/ whose text is copied into the prerendered page. Only pages whose copy is
-// written in the template have one; pages built from data or showing contact details do not.
+// `view` names a file in views/ whose text is copied into the prerendered page; `data: true` also copies the
+// readable strings from the data arrays in its script block. Pages showing contact details have no `view`.
 export default {
   "/": {
     title: "Charlie Bushman - Portfolio",
@@ -11,6 +11,8 @@ export default {
   "/about": {
     title: "About - Charlie Bushman",
     description: "Career timeline and background of Charlie Bushman.",
+    view: "About",
+    data: true,
   },
   "/blog": {
     title: "Blog - Charlie Bushman",
@@ -20,6 +22,8 @@ export default {
     title: "Certifications - Charlie Bushman",
     description:
       "AWS and other professional certifications earned by Charlie Bushman.",
+    view: "Certifications",
+    data: true,
   },
   "/education": {
     title: "Education - Charlie Bushman",
@@ -46,6 +50,8 @@ export default {
   "/past-work": {
     title: "Past Work - Charlie Bushman",
     description: "Internships and earlier employment of Charlie Bushman.",
+    view: "PastWork",
+    data: true,
   },
   "/pcmp": {
     title: "PCMP - Charlie Bushman",
