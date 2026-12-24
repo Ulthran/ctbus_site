@@ -37,7 +37,8 @@ def roster_file(player, r, ruleset=""):
 def note(u, units):
     """Nickname and attachment, so the game ledger can tell twin units apart and knows who leads whom."""
     host = next((x for x in units if x["uid"] == u.get("attached_to")), None)
-    bits = [f'nickname: {u["label"]}' if u.get("label") else "", f'leads {host.get("label") or host["name"]}' if host else "", u.get("note") or ""]
+    bits = [f'nickname: {u["label"]}' if u.get("label") else "", f'leads {host.get("label") or host["name"]}' if host else "", u.get("note") or "",
+            ("wargear: " + ", ".join(f'{o["n"]}x {o["text"]}' for o in u["options"])) if u.get("options") else ""]
     return "; ".join(x for x in bits if x)
 
 def store_roster(list_id):

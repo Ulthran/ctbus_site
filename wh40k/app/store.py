@@ -60,6 +60,12 @@ def _strs(v, n, count, each=300, html=False):
     if not isinstance(v, list): raise Invalid("expected a list")
     return [(_html(x, each) if html and i == len(v) - 1 else str(x if x is not None else "")[:each]) for i, x in enumerate(v[:n])]
 
+def _opts(v):
+    """A unit's chosen wargear options: [{text, n}] where n models take that option (n=0 entries are dropped)."""
+    if v in (None, ""): return []
+    if not isinstance(v, list): raise Invalid("options must be a list")
+    return [{"text": _s(o.get("text", ""), 300), "n": _i(o.get("n", 0), 1, 500)} for o in v[:30] if isinstance(o, dict) and o.get("text") and (o.get("n") or 0) > 0]
+
 def validate_frozen(fz, uids):
     """A locked snapshot of a list: the version it was priced under, plus each unit's points, stats, weapons and abilities
     exactly as they were at lock time, so later data updates never change an old roster."""
@@ -107,7 +113,8 @@ def validate(kind, body):
             out.append({"uid": uid, "datasheet_id": _s(u.get("datasheet_id", ""), 16), "name": _s(u.get("name", ""), 80),
                         "models": _i(u.get("models", 1), 1, 500), "enhancement_id": _s(u.get("enhancement_id", ""), 16),
                         "enhancement": _s(u.get("enhancement", ""), 80), "note": _s(u.get("note", ""), 300),
-                        "label": _s(u.get("label", ""), 40), "attached_to": _s(u.get("attached_to", ""), 48)})
+                        "label": _s(u.get("label", ""), 40), "attached_to": _s(u.get("attached_to", ""), 48),
+                        "options": _opts(u.get("options"))})
         for u in out:   # a leader attaches to another unit in this list, never to itself
             if u["attached_to"] and (u["attached_to"] not in seen or u["attached_to"] == u["uid"]): raise Invalid("attached_to must be another unit in the list")
         res = {"name": _s(body.get("name", ""), 80), "collection_id": _s(body.get("collection_id", ""), 48),
