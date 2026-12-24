@@ -5,6 +5,22 @@
   "env": { "es2022": true },
   "overrides": [
     {
+      "files": [
+        "fam/**/*.js",
+        "fam/**/*.mjs",
+        "wh40k/**/*.js",
+        "wh40k/**/*.mjs",
+        "frontend/scripts/**/*.js",
+        "frontend/test/**/*.js",
+        "frontend/vite.config.mjs"
+      ],
+      "env": { "node": true }
+    },
+    {
+      "files": ["games/src/**/*.js"],
+      "env": { "browser": true }
+    },
+    {
       "files": ["frontend/**/*.vue", "frontend/**/*.js"],
       "env": { "browser": true },
       "globals": { "Prism": "readonly", "Plotly": "readonly", "d3": "readonly" },
