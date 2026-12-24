@@ -10,6 +10,7 @@ SECRET = os.environ["GATE_SECRET"].encode()
 _table = boto3.resource("dynamodb").Table(os.environ["TABLE"])
 _store = store.DynamoStore(_table)
 MAX_BODY = 170_000
+COOKIE = "__Host-gate"  # must match COOKIE in terraform/gate.js
 
 
 def _b64d(s): return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
@@ -22,7 +23,7 @@ def verify(token):
         want = base64.urlsafe_b64encode(hmac.new(SECRET, body.encode(), hashlib.sha256).digest()).rstrip(b"=").decode()
         if not hmac.compare_digest(want, sig): return None
         p = json.loads(_b64d(body))
-        if p.get("aud") != APP or not isinstance(p.get("exp"), (int, float)) or p["exp"] <= time.time(): return None
+        if p.get("typ") != "session" or p.get("aud") != APP or not isinstance(p.get("exp"), (int, float)) or p["exp"] <= time.time(): return None
         return p
     except Exception:
         return None
@@ -35,7 +36,7 @@ def _resp(status, obj):
 def lambda_handler(event, context):
     method = event["requestContext"]["http"]["method"]
     cookies = {c.split("=", 1)[0].strip(): c.split("=", 1)[1] for c in event.get("cookies", []) if "=" in c}
-    p = verify(cookies.get("gate", ""))
+    p = verify(cookies.get(COOKIE, ""))
     if not p: return _resp(401, {"error": "signed out"})
     payload = None
     if method in ("PUT", "POST", "DELETE"):
