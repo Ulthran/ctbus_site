@@ -1,10 +1,8 @@
 """Write-API Lambda auth (lambda/handler.py): it must accept exactly the cookie that terraform/gate.js sets."""
-import base64, hashlib, hmac, json, os, pathlib, sys, time, types, unittest
+import base64, hashlib, importlib.util, hmac, json, os, pathlib, sys, time, types, unittest
 
 os.environ.update(GATE_SECRET="test-secret", TABLE="t", APP="wh40k", AWS_DEFAULT_REGION="us-east-1")
-try:
-    import boto3  # noqa: F401
-except ImportError:  # CI installs only the app requirements
+if importlib.util.find_spec("boto3") is None:  # CI installs only the app requirements
     b = types.ModuleType("boto3"); b.resource = lambda *a, **k: types.SimpleNamespace(Table=lambda n: None)
     sys.modules["boto3"] = b
 here = pathlib.Path(__file__).resolve().parent.parent
