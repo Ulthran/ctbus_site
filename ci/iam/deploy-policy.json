@@ -31,6 +31,12 @@
       "Resource": "arn:aws:s3:::ctbus-tfstates/ctbus_site/auth.tfstate*"
     },
     {
+      "Sid": "NoFunctionCodeOutsideSite",
+      "Effect": "Deny",
+      "Action": "cloudfront:GetFunction",
+      "NotResource": "arn:aws:cloudfront::832242454463:function/ctbus-site-*"
+    },
+    {
       "Sid": "SiteBuckets",
       "Effect": "Allow",
       "Action": "s3:*",
@@ -226,24 +232,6 @@
       "Effect": "Allow",
       "Action": "events:*",
       "Resource": "arn:aws:events:us-east-1:832242454463:rule/notion-automations*"
-    },
-    {
-      "Sid": "AlertsTopic",
-      "Effect": "Allow",
-      "Action": "sns:*",
-      "Resource": [
-        "arn:aws:sns:us-east-1:832242454463:notion-task-alerts",
-        "arn:aws:sns:us-east-1:832242454463:notion-task-alerts:*"
-      ]
-    },
-    {
-      "Sid": "AlertsSubscriptions",
-      "Effect": "Allow",
-      "Action": [
-        "sns:GetSubscriptionAttributes",
-        "sns:Unsubscribe"
-      ],
-      "Resource": "*"
     },
     {
       "Sid": "LogGroupList",
