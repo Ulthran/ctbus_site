@@ -116,6 +116,7 @@ moved {
 }
 
 resource "aws_cloudfront_distribution" "this" {
+  #checkov:skip=CKV2_AWS_32:The response headers policy is attached from the shared security_headers module, which Checkov cannot resolve
   #checkov:skip=CKV_AWS_86:CloudFront access logging not required for a personal portfolio
   enabled             = true
   default_root_object = "index.html"
