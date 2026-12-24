@@ -975,7 +975,9 @@ async function listEditor(id) {
     E.totals();
     // a smaller squad can take fewer options
     const u = E.draft.units[i];
-    (u.options || []).forEach((o) => (o.n = Math.min(o.n, RC.optionMax(o.text, u.models))));
+    (u.options || []).forEach(
+      (o) => (o.n = Math.min(o.n, RC.optionMax(o.text, u.models)))
+    );
     u.options = (u.options || []).filter((o) => o.n > 0);
     if (E.openOpts.has(u.uid)) optFill(i);
     const sum = $("#opsum-" + u.uid);

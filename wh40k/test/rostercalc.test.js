@@ -187,10 +187,46 @@ test("legality: a unit cannot attach to a host that is itself attached", () => {
 });
 
 test("wargear options: how many models can take one, and the short form", () => {
-  assert.equal(RC.optionMax("For every 5 models in this unit, 1 Berzerker's bolt pistol can be replaced with 1 plasma pistol.", 15), 3);
-  assert.equal(RC.optionMax("Any number of models can each have their gauss flayer replaced with 1 gauss reaper.", 20), 20);
-  assert.equal(RC.optionMax("The Champion\u2019s bolt pistol can be replaced with 1 plasma pistol.", 15), 1);
-  assert.equal(RC.optionMax("1 model can be equipped with 1 icon of Khorne.", 15), 1);
-  assert.equal(RC.optionShort({ n: 2, text: "For every 5 models, 1 bolt pistol can be replaced with 1 plasma pistol." }), "2× plasma pistol");
-  assert.deepEqual(RC.optionList({ options: [{ description: "<b>A</b>" }, { description: "A" }, { description: "B" }] }), ["A", "B"]);
+  assert.equal(
+    RC.optionMax(
+      "For every 5 models in this unit, 1 Berzerker's bolt pistol can be replaced with 1 plasma pistol.",
+      15
+    ),
+    3
+  );
+  assert.equal(
+    RC.optionMax(
+      "Any number of models can each have their gauss flayer replaced with 1 gauss reaper.",
+      20
+    ),
+    20
+  );
+  assert.equal(
+    RC.optionMax(
+      "The Champion\u2019s bolt pistol can be replaced with 1 plasma pistol.",
+      15
+    ),
+    1
+  );
+  assert.equal(
+    RC.optionMax("1 model can be equipped with 1 icon of Khorne.", 15),
+    1
+  );
+  assert.equal(
+    RC.optionShort({
+      n: 2,
+      text: "For every 5 models, 1 bolt pistol can be replaced with 1 plasma pistol.",
+    }),
+    "2× plasma pistol"
+  );
+  assert.deepEqual(
+    RC.optionList({
+      options: [
+        { description: "<b>A</b>" },
+        { description: "A" },
+        { description: "B" },
+      ],
+    }),
+    ["A", "B"]
+  );
 });

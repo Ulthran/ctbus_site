@@ -376,7 +376,12 @@
     if (/any number of/i.test(t)) return models;
     const up = /^\s*up to (\d+)/i.exec(t);
     if (up) return Math.min(+up[1], models);
-    if (/^\s*(?:1|one) /i.test(t) || /^\s*the .{0,40}['’]s /i.test(t) || /^\s*this model/i.test(t)) return Math.min(1, models);
+    if (
+      /^\s*(?:1|one) /i.test(t) ||
+      /^\s*the .{0,40}['’]s /i.test(t) ||
+      /^\s*this model/i.test(t)
+    )
+      return Math.min(1, models);
     return models;
   };
   // the datasheet's option lines without the duplicates Wahapedia repeats on some sheets
