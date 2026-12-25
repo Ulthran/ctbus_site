@@ -82,7 +82,7 @@ test("pages built from script data still get their text in the prerendered copy"
   assert.match(about, /WHOOP/);
   assert.match(about, /reliable, high performance software/);
   assert.doesNotMatch(about, /^\s*reliable ,/m);
-  assert.match(about, /Mar 2026: Software Engineer, HAX Team at WHOOP/);
+  assert.match(about, /Feb 2026: Software Engineer, HAX Team at WHOOP/);
   assert.doesNotMatch(about, /&amp;#39;|&#39;/);
   const certs = fs.readFileSync(
     path.join(dist, "certifications", "index.html"),
