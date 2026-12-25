@@ -43,14 +43,25 @@ DONE_STATUS = "Done 🙌"
 # ---------------------------------------------------------------------------
 
 
+_data_sources = {}
+
+
+def data_source_id(database_id):
+    """Resolve a database's data source (notion-client 3 queries data sources, not databases)."""
+    if database_id not in _data_sources:
+        db = notion.databases.retrieve(database_id=database_id)
+        _data_sources[database_id] = db["data_sources"][0]["id"]
+    return _data_sources[database_id]
+
+
 def query_all(database_id, filter_obj=None):
-    """Paginate through all results from a database query."""
+    """Paginate through all results from a database's data source."""
     results = []
-    kwargs = {"database_id": database_id}
+    kwargs = {"data_source_id": data_source_id(database_id)}
     if filter_obj:
         kwargs["filter"] = filter_obj
     while True:
-        resp = notion.databases.query(**kwargs)
+        resp = notion.data_sources.query(**kwargs)
         results.extend(resp["results"])
         if not resp.get("has_more"):
             break
@@ -145,7 +156,10 @@ def create_task(automation, period, today):
     name = format_name(template, period, today)
     initial = compute_target_priority(automation, 0)
     notion.pages.create(
-        parent={"database_id": TASKS_DB_ID},
+        parent={
+            "type": "data_source_id",
+            "data_source_id": data_source_id(TASKS_DB_ID),
+        },
         properties={
             "Name": {"title": [{"text": {"content": name}}]},
             "Status": {"select": {"name": initial}},
