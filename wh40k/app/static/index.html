@@ -250,7 +250,7 @@ async function stratagems(rid){
 // ---------------- games
 async function games(){
   const gs=await j('/api/games');
-  const up=await upcomingHtml(new Set(gs.map(g=>g.dir)));
+  const up=await upcomingHtml(new Set(gs.flatMap(g=>g.site_game?[g.dir,g.site_game]:[g.dir])));
   if(!gs.length){$('#main').innerHTML='<h1>Games</h1>'+up+'<p class=dim>No played games published yet.</p>';return}
   $('#main').innerHTML='<h1>Games</h1>'+up+'<h2>Played</h2><div class=grid>'+gs.map(g=>`<a class=rc href="#/games/${g.dir}"><div class=dim>${esc(g.date)}</div><div><b>${esc(g.scenario)}</b></div><div class=dim>${esc(g.status||'')}</div>
    <div style="margin-top:6px">${Object.entries(g.vp||{}).map(([p,v])=>`<span class=pl>${esc(p)} <b>${v} VP</b></span>`).join('')}</div><div class=dim>${esc(g.result||'')}</div></a>`).join('')+'</div>';

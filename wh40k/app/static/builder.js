@@ -517,7 +517,9 @@ async function playedGames(games) {
     games || wlist("game").catch(() => []),
     j("/api/games").catch(() => []),
   ]);
-  const s = new Set(ledger.map((g) => g.dir));
+  const s = new Set(
+    ledger.flatMap((g) => (g.site_game ? [g.dir, g.site_game] : [g.dir]))
+  );
   gs.forEach((g) => {
     if (g.body.date && g.body.date < todayStr()) s.add(g.id);
   });
