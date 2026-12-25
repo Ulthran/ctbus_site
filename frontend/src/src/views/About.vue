@@ -4,7 +4,7 @@ import Timeline from "../components/Timeline.vue";
 
 const timelineEvents = [
   {
-    time: "Mar 2026",
+    time: "Feb 2026",
     title: "Software Engineer, HAX Team at WHOOP",
     content:
       "I joined WHOOP&#39;s Hardware Accelerate (HAX) team as a Software Engineer, working at the intersection of software and hardware to build reliable systems for WHOOP&#39;s wearable devices.",
