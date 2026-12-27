@@ -1,8 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { setup, connect, tool, ORIGIN } from "./helpers.mjs";
-import { sign } from "../lambda/lib.mjs";
+import { sign, pageCsp } from "../lambda/lib.mjs";
+import { createHash } from "node:crypto";
 import { SITE_CSP, redirectAllowed } from "../lambda/app.mjs";
+import { BACK_BUTTON } from "../lambda/back.mjs";
 
 const files = (extra = []) => [
   { path: "index.html", content: "<h1>Hi</h1><script src=app.js></script>" },
@@ -706,4 +708,49 @@ test("a later deploy call keeps the site's description unless given a new one", 
     files: [{ path: "more.txt", content: "x" }],
   });
   assert.match((await tool(env, a, "get_site", { slug: "d" })).text, /keep me/);
+});
+
+test("hosted pages get a Back button; other files are served as stored", async () => {
+  const env = setup();
+  const a = (await connect(env)).tokens.access_token;
+  await tool(env, a, "deploy_site", {
+    slug: "grocery",
+    title: "Groceries",
+    files: files([{ path: "sub/page.html", content: "<p>sub</p>" }]),
+  });
+  const cookie = env.gate("kid@example.com");
+  for (const path of [
+    "/grocery/",
+    "/grocery/a/route",
+    "/grocery/sub/page.html",
+  ])
+    assert.ok(
+      (await env.call("GET", path, { cookie })).body.endsWith(BACK_BUTTON)
+    );
+  const fetched = await env.call("GET", "/grocery/sub/page.html", {
+    cookie,
+    headers: { "sec-fetch-dest": "empty" },
+  });
+  assert.equal(fetched.body, "<p>sub</p>");
+  const js = await env.call("GET", "/grocery/app.js", { cookie });
+  assert.equal(js.body, "console.log(1)");
+  const stored = await tool(env, a, "read_file", {
+    slug: "grocery",
+    path: "sub/page.html",
+  });
+  assert.equal(stored.text, "<p>sub</p>");
+});
+
+test("only the dashboard may run its scroll script, and only that one", async () => {
+  const env = setup();
+  const cookie = env.gate("mom@example.com");
+  const home = await env.call("GET", "/", { cookie });
+  const script = /<script>([\s\S]*?)<\/script>/.exec(home.body)[1];
+  const hash = createHash("sha256").update(script).digest("base64");
+  assert.equal(
+    home.headers["content-security-policy"],
+    `${pageCsp}; script-src 'sha256-${hash}'`
+  );
+  const connectPage = await env.call("GET", "/connect", { cookie });
+  assert.equal(connectPage.headers["content-security-policy"], pageCsp);
 });
