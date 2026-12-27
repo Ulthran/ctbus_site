@@ -18,7 +18,9 @@ import {
   json,
   respond,
   redirect,
+  pageCsp,
 } from "./lib.mjs";
+import { BACK_BUTTON, HOME_SCROLL_SCRIPT, HOME_SCROLL_HASH } from "./back.mjs";
 
 export const APP = "fam";
 export const SESSION_SECONDS = 8 * 3600;
@@ -267,6 +269,7 @@ A fam site is a small single-page web app made of static files. Claude can write
 - Refer to your OWN files with RELATIVE paths ("app.js", "css/app.css", "./img/logo.png"), never "/app.js": the site lives under /<slug>/, not at the root. Use hash routing (#/page) rather than path routing, so reloads and relative paths keep working.
 - Keep it small: at most ${LIMITS.files} files and ${LIMITS.siteBytes / 1024 / 1024} MB per site, ${LIMITS.fileBytes / 1024 / 1024} MB per file. One deploy_site call carries about ${LIMITS.callBytes / 1024 / 1024} MB, so for a bigger site put index.html in the FIRST call (without keep_other_files), then send the rest in further calls with keep_other_files: true. Send images as base64 (encoding: "base64").
 - Plain HTML, CSS and JavaScript work best. You may load libraries (React, Vue, Tailwind, Chart.js, Babel...) from cdn.jsdelivr.net, unpkg.com, cdnjs.cloudflare.com or cdn.tailwindcss.com.
+- Every page gets a "Back" button to the family home page, added automatically in the bottom-left corner. Do not build your own, and keep that corner clear.
 - Pages may only talk to their own site. fetch() to other websites is blocked, so there are no third-party APIs. Images from any https site are fine.
 
 ## Saving data (no database)
@@ -937,14 +940,18 @@ export function createApp({
           )
           .join("")
       : "<p>No sites yet. Ask Claude to build one!</p>";
-    return html(
+    const home = html(
       200,
       page(
         "Family sandbox",
         `<p class="muted">Signed in as ${escapeHtml(user)}</p>${cards}
-<div class="card"><h2>Build your own</h2><p>Connect Claude Desktop to this site, then tell Claude what you want to make. <a href="/connect">Step-by-step instructions</a></p><p>Connector address: <code>${escapeHtml(origin)}/mcp</code></p></div>`
+<div class="card"><h2>Build your own</h2><p>Connect Claude Desktop to this site, then tell Claude what you want to make. <a href="/connect">Step-by-step instructions</a></p><p>Connector address: <code>${escapeHtml(origin)}/mcp</code></p></div>
+<script>${HOME_SCROLL_SCRIPT}</script>`
       )
     );
+    home.headers["content-security-policy"] =
+      `${pageCsp}; script-src ${HOME_SCROLL_HASH}`;
+    return home;
   }
 
   function connectPage() {
@@ -981,7 +988,7 @@ export function createApp({
     );
   }
 
-  async function serveSite(slug, rest) {
+  async function serveSite(slug, rest, dest) {
     const meta = await readMeta(slug);
     if (!meta)
       return html(
@@ -1007,8 +1014,15 @@ export function createApp({
       "cache-control": "no-cache",
       "content-security-policy": SITE_CSP,
     };
+    // Pages opened by a person get the Back button; HTML a site fetches for itself is left as stored.
+    const isPage =
+      type.startsWith("text/html") && (!dest || dest === "document");
     return isText(type)
-      ? respond(200, headers, obj.body.toString("utf8"))
+      ? respond(
+          200,
+          headers,
+          obj.body.toString("utf8") + (isPage ? BACK_BUTTON : "")
+        )
       : {
           ...respond(200, headers, obj.body.toString("base64")),
           isBase64Encoded: true,
@@ -1133,7 +1147,11 @@ export function createApp({
         page("Not found", '<p><a href="/">Back to the dashboard</a></p>')
       );
     if (parts.length === 1) return redirect(`/${slug}/`);
-    return serveSite(slug, parts.slice(1).join("/"));
+    return serveSite(
+      slug,
+      parts.slice(1).join("/"),
+      event.headers?.["sec-fetch-dest"]
+    );
   }
 
   return { handle };

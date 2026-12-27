@@ -36,6 +36,7 @@ One Lambda (`lambda/app.mjs`, Node 22, no dependencies) serves everything:
 
 * Files only (HTML/CSS/JS/images), `index.html` required, relative paths, at most 100 files and 8 MB per site, 3 MB per file. One `deploy_site` call carries about 3 MB (Lambda's request limit is 6 MB including base64 and JSON escaping), so a bigger site is sent in several calls with `keep_other_files: true`; the limits apply to the finished site.
 * Data: `fetch("../api/data/<slug>/<key>")`, JSON values up to 256 KB, 200 keys per site. Last write wins.
+* Every HTML page is served with a "Back" button (bottom-left) to the dashboard, which keeps its scroll position. It is added when the page is served (`lambda/back.mjs`), so existing sites have it without redeploying and stored files are unchanged.
 * A CSP on hosted pages: `connect-src 'self'` (no fetch/XHR/WebSocket to other sites), scripts/styles only from the
   page itself and jsDelivr / unpkg / cdnjs / the Tailwind CDN. Inline script and `eval` are allowed, so pages built
   with React+Babel, in-browser Vue templates or Tailwind's CDN work (tested).
